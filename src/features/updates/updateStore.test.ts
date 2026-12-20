@@ -33,7 +33,7 @@ describe('update store', () => {
     });
   });
 
-  it('opens the dialog when an automatic check fails so network errors stay visible', async () => {
+  it('does not open the dialog when an automatic check fails', async () => {
     const check = vi.fn(async (): Promise<UpdateCheckOutcome> => ({
       kind: 'failed',
       code: 'update.checkFailed',
@@ -46,10 +46,87 @@ describe('update store', () => {
 
     await store.getState().checkForUpdates();
     expect(store.getState()).toMatchObject({
+      dialogOpen: false,
+      status: 'error',
+      errorCode: 'update.checkFailed',
+      errorMessage: 'offline',
+    });
+  });
+
+  it('opens the dialog when a manual check fails so the error stays visible', async () => {
+    const check = vi.fn(async (): Promise<UpdateCheckOutcome> => ({
+      kind: 'failed',
+      code: 'update.checkFailed',
+      message: 'offline',
+    }));
+    const store = createUpdateStore({
+      check,
+      currentVersion: '0.2.16',
+    });
+
+    await store.getState().checkForUpdates({ openDialog: true });
+    expect(store.getState()).toMatchObject({
       dialogOpen: true,
       status: 'error',
       errorCode: 'update.checkFailed',
       errorMessage: 'offline',
+    });
+  });
+
+  it('does not open the dialog when a manual check reports the app is up to date', async () => {
+    const check = vi.fn(async (): Promise<UpdateCheckOutcome> => ({
+      kind: 'upToDate',
+    }));
+    const store = createUpdateStore({
+      check,
+      currentVersion: '0.3.72',
+    });
+
+    await store.getState().checkForUpdates({ openDialog: true });
+    expect(store.getState()).toMatchObject({
+      dialogOpen: false,
+      status: 'upToDate',
+    });
+  });
+
+  it('keeps the dialog hidden while a manual check is still running', async () => {
+    let resolveCheck: (outcome: UpdateCheckOutcome) => void = () => {};
+    const check = vi.fn(
+      () =>
+        new Promise<UpdateCheckOutcome>((resolve) => {
+          resolveCheck = resolve;
+        }),
+    );
+    const store = createUpdateStore({
+      check,
+      currentVersion: '0.3.72',
+    });
+
+    const pending = store.getState().checkForUpdates({ openDialog: true });
+    expect(store.getState()).toMatchObject({
+      dialogOpen: false,
+      status: 'checking',
+    });
+
+    resolveCheck({ kind: 'upToDate' });
+    await pending;
+    expect(store.getState()).toMatchObject({
+      dialogOpen: false,
+      status: 'upToDate',
+    });
+  });
+
+  it('opens the dialog when an update is available during a manual check', async () => {
+    const store = createUpdateStore({
+      check: vi.fn(async (): Promise<UpdateCheckOutcome> => availableOutcome()),
+      currentVersion: '0.3.72',
+    });
+
+    await store.getState().checkForUpdates({ openDialog: true });
+    expect(store.getState()).toMatchObject({
+      dialogOpen: true,
+      status: 'available',
+      version: '0.2.17',
     });
   });
 

@@ -36,7 +36,6 @@ type FileTreeProps = {
   recentFiles?: readonly RecentFile[];
   root: WorkspaceDirectory | null;
   selectedPath?: string;
-  showStandaloneRecentFiles?: boolean;
   tree: WorkspaceTreeNode[];
 };
 
@@ -50,7 +49,6 @@ export function FileTree({
   recentFiles = [],
   root,
   selectedPath,
-  showStandaloneRecentFiles = false,
   tree,
 }: FileTreeProps) {
   const { t } = useTranslation();
@@ -93,7 +91,7 @@ export function FileTree({
       rows.push({ depth: 0, label: root.name });
     }
 
-    if (!root && singleFileName) {
+    if (!root && singleFileName && recentFiles.length === 0) {
       rows.push({ depth: 0, label: singleFileName });
     } else {
       for (const file of recentFiles) {
@@ -181,7 +179,7 @@ export function FileTree({
         </button>
       </div>
 
-      {!root && singleFileName && !showStandaloneRecentFiles ? (
+      {!root && singleFileName && recentFiles.length === 0 ? (
         <div
           className="lm-single-file-sidebar"
           data-testid="single-file-sidebar"

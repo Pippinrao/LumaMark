@@ -207,8 +207,6 @@ export function useSettingsModel() {
     settingsLoadState,
     settingsRecoveryState,
     settingsWriteState,
-    showStandaloneRecentFiles:
-      settings.general.openWindowMode === 'aggregateWindow',
     sidebarOpenOnStartup: settings.appearance.sidebarOpenOnStartup,
     startupBehavior,
     startupPersistenceError,

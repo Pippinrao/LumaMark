@@ -4,6 +4,7 @@ import packageMetadata from '../../../package.json';
 import { logMenuInteraction } from '../../shared/debug/menuInteractionLog';
 import { createUpdateStore } from '../../features/updates/updateStore';
 import { patchSettings } from './applySettings';
+import { useAppStore } from '../stores/appStore';
 import {
   type SettingsLoadState,
   useSettingsStore,
@@ -86,9 +87,12 @@ export function useUpdateModel() {
     setAutoCheckOnStartup,
     status: state.status,
     version: state.version,
-    checkForUpdatesManually: () => {
+    checkForUpdatesManually: async () => {
       logMenuInteraction('handler checkForUpdates()');
-      void store.getState().checkForUpdates({ openDialog: true });
+      await store.getState().checkForUpdates({ openDialog: true });
+      if (store.getState().status === 'upToDate') {
+        useAppStore.getState().setStatusKey('status.upToDate');
+      }
     },
     closeDialog: () => {
       store.getState().closeDialog();

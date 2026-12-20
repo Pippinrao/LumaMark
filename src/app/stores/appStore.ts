@@ -15,7 +15,8 @@ export type StatusKey =
   | 'status.workspaceOpened'
   | 'status.workspaceOpenFailed'
   | 'status.packageReadOnly'
-  | 'status.packageExtracted';
+  | 'status.packageExtracted'
+  | 'status.upToDate';
 
 type AppState = {
   copyImagesToAssets: boolean;

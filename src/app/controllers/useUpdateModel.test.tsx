@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useSettingsStore } from '../../features/settings/settingsStore';
 import { createDefaultLumaMarkSettings } from '../../services/settings/settingsTypes';
+import { useAppStore } from '../stores/appStore';
 import { useUpdateModel } from './useUpdateModel';
 
 const updaterMocks = vi.hoisted(() => ({
@@ -21,7 +22,8 @@ vi.mock('../../services/updater/updaterService', () => ({
 describe('useUpdateModel settings integration', () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    updaterMocks.checkForUpdate.mockClear();
+    updaterMocks.checkForUpdate.mockReset();
+    updaterMocks.checkForUpdate.mockResolvedValue({ kind: 'upToDate' });
     const settings = createDefaultLumaMarkSettings();
     settings.updates.autoCheckOnStartup = false;
     useSettingsStore.setState({
@@ -72,6 +74,22 @@ describe('useUpdateModel settings integration', () => {
     });
 
     expect(updaterMocks.checkForUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a manual up-to-date check in the status bar without opening the dialog', async () => {
+    updaterMocks.checkForUpdate.mockResolvedValueOnce({ kind: 'upToDate' });
+    useAppStore.setState({ statusKey: 'status.ready' });
+    const { result, unmount } = renderHook(() => useUpdateModel());
+
+    await act(async () => {
+      await result.current.checkForUpdatesManually();
+    });
+
+    expect(updaterMocks.checkForUpdate).toHaveBeenCalledTimes(1);
+    expect(result.current.dialogOpen).toBe(false);
+    expect(result.current.status).toBe('upToDate');
+    expect(useAppStore.getState().statusKey).toBe('status.upToDate');
+    unmount();
   });
 
   it('auto-checks after unsupported settings versions fall back to defaults', async () => {

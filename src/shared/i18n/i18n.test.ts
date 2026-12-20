@@ -293,6 +293,7 @@ const requiredCoreKeys = [
   'mediaViewer.resetZoom',
   'mediaViewer.expand',
   'status.ready',
+  'status.upToDate',
   'status.externalReloaded',
   'status.documentStatistics',
   'status.workspaceOpened',

@@ -114,7 +114,7 @@ describe('SettingsDialog', () => {
 
     fireEvent.click(
       screen.getByRole('radio', {
-        name: 'Reuse one application window and show recent files in the sidebar',
+        name: 'Reuse one application window and switch files there',
       }),
     );
 

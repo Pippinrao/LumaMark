@@ -94,7 +94,7 @@ export function createUpdateStore({
       }
 
       set({
-        dialogOpen: openDialog ? true : current.dialogOpen,
+        dialogOpen: current.dialogOpen,
         errorCode: null,
         errorMessage: null,
         notes: null,
@@ -225,16 +225,26 @@ function applyCheckOutcome(
 ) {
   switch (outcome.kind) {
     case 'unsupported':
-      set({
-        dialogOpen: openDialog,
-        errorCode: 'update.unsupported',
-        errorMessage: null,
-        status: openDialog ? 'error' : 'idle',
-      });
+      if (openDialog) {
+        set({
+          dialogOpen: true,
+          errorCode: 'update.unsupported',
+          errorMessage: null,
+          status: 'error',
+        });
+      } else {
+        set({
+          errorCode: 'update.unsupported',
+          errorMessage: null,
+          status: 'idle',
+        });
+      }
       return;
     case 'upToDate':
+      // Being up to date is not worth a modal dialog, whether the check was
+      // user-initiated or automatic. The caller can surface non-modal feedback.
       set({
-        dialogOpen: openDialog,
+        dialogOpen: false,
         status: 'upToDate',
       });
       return;
@@ -251,12 +261,22 @@ function applyCheckOutcome(
       });
       return;
     case 'failed':
-      set({
-        dialogOpen: true,
-        errorCode: outcome.code,
-        errorMessage: outcome.message,
-        status: 'error',
-      });
+      if (openDialog) {
+        set({
+          dialogOpen: true,
+          errorCode: outcome.code,
+          errorMessage: outcome.message,
+          status: 'error',
+        });
+      } else {
+        // Background checks stay silent; the failed status and error stay in
+        // the store for diagnostics without stealing focus.
+        set({
+          errorCode: outcome.code,
+          errorMessage: outcome.message,
+          status: 'error',
+        });
+      }
       return;
   }
 }

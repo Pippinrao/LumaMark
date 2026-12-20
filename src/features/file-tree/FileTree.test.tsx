@@ -221,7 +221,7 @@ describe('FileTree', () => {
     expect(screen.queryByText('最近文件')).not.toBeInTheDocument();
   });
 
-  it('shows recent files with the current file selected in aggregate window mode', () => {
+  it('lists recently opened files with the current file selected when no workspace is open', () => {
     const onOpenFile = vi.fn();
     render(
       <I18nProvider>
@@ -236,7 +236,6 @@ describe('FileTree', () => {
           ]}
           root={null}
           selectedPath="E:/notes/standalone.md"
-          showStandaloneRecentFiles
           tree={[]}
         />
       </I18nProvider>,

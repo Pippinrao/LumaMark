@@ -239,7 +239,10 @@ test('reopens a recent file from the files sidebar', async ({ page }) => {
   await expect(editor).toContainText('Recent document');
   await expect(page.getByRole('tab', { name: /^(?:Outline|大纲)$/ })).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('tab', { name: /^(?:Files|文件)$/ }).click();
-  await expect(page.getByTestId('single-file-sidebar')).toContainText('recent.md');
+  await expect(page.getByTestId('single-file-sidebar')).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: /recent\.md/ }),
+  ).toHaveAttribute('aria-current', 'true');
 
   await page.reload();
   await expect(page.getByRole('button', { name: 'recent.md' })).toBeVisible();

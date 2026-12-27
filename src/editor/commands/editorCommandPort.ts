@@ -12,7 +12,16 @@ import {
   setSearchQuery,
 } from '@codemirror/search';
 import { EditorView } from '@codemirror/view';
-import { createEditorCapabilityCommands } from '../capabilities';
+import {
+  copyMermaidSource,
+  createEditorCapabilityCommands,
+  deleteMermaidBlock,
+  editMermaidBlock,
+  insertMarkdownTable,
+  insertMermaidTemplate,
+  mermaidSvgFromRange,
+  runTableStructureOp,
+} from '../capabilities';
 import type {
   EditorApi,
   EditorDocumentSnapshot,
@@ -93,6 +102,42 @@ export type EditorCommandPort = {
     images: readonly { alt: string; markdownSource: string }[],
     position?: { x: number; y: number },
   ) => void;
+  insertMermaidTemplate: (
+    template:
+      | 'class'
+      | 'er'
+      | 'flowchart'
+      | 'gantt'
+      | 'mindmap'
+      | 'pie'
+      | 'sequence'
+      | 'state',
+  ) => boolean;
+  insertTable: (size?: { cols: number; rows: number }) => boolean;
+  runMermaidBlockAction: (
+    range: { from: number; to: number },
+    op: 'copySource' | 'copySvg' | 'delete' | 'edit' | 'expand',
+  ) => Promise<boolean> | boolean;
+  runTableStructure: (
+    range: { col?: number; from: number; row?: number; to: number },
+    op:
+      | 'alignCenter'
+      | 'alignLeft'
+      | 'alignNone'
+      | 'alignRight'
+      | 'deleteColumn'
+      | 'deleteRow'
+      | 'duplicateColumn'
+      | 'duplicateRow'
+      | 'insertColumnLeft'
+      | 'insertColumnRight'
+      | 'insertRowAbove'
+      | 'insertRowBelow'
+      | 'moveColumnLeft'
+      | 'moveColumnRight'
+      | 'moveRowDown'
+      | 'moveRowUp',
+  ) => boolean;
   openSearch: (query?: string) => void;
   paste: () => Promise<boolean>;
   prepareContextMenu: (
@@ -363,6 +408,69 @@ export function createEditorCommandPort(
       }
 
       createEditorCapabilityCommands(editor.view).insertImages(images, position);
+    },
+    insertMermaidTemplate: (template) => {
+      if (editor.view.state.readOnly || editor.view.composing) {
+        return false;
+      }
+      return insertMermaidTemplate(editor.view, template);
+    },
+    insertTable: (size) => {
+      if (editor.view.state.readOnly || editor.view.composing) {
+        return false;
+      }
+      return insertMarkdownTable(editor.view, size);
+    },
+    runMermaidBlockAction: async (range, op) => {
+      if (op === 'copySource') {
+        const clipboard = resolveClipboard();
+        return copyMermaidSource(
+          editor.view,
+          range,
+          clipboard?.writeText ? (text) => clipboard.writeText!(text) : null,
+        );
+      }
+      if (op === 'copySvg') {
+        const svg = mermaidSvgFromRange(editor.view, range);
+        const clipboard = resolveClipboard();
+        if (!svg || !clipboard?.writeText) {
+          return false;
+        }
+        await clipboard.writeText(svg);
+        return true;
+      }
+      if (editor.view.state.readOnly && (op === 'delete' || op === 'edit')) {
+        return false;
+      }
+      if (op === 'delete') {
+        return deleteMermaidBlock(editor.view, range);
+      }
+      if (op === 'edit') {
+        return editMermaidBlock(editor.view, range);
+      }
+      const widgets = editor.view.dom.querySelectorAll<HTMLElement>(
+        '.lm-mermaid-preview',
+      );
+      for (const widget of widgets) {
+        try {
+          const position = editor.view.posAtDOM(widget);
+          if (position >= range.from && position <= range.to) {
+            widget
+              .querySelector<HTMLButtonElement>('.lm-media-preview-expand')
+              ?.click();
+            return true;
+          }
+        } catch {
+          continue;
+        }
+      }
+      return false;
+    },
+    runTableStructure: (range, op) => {
+      if (editor.view.state.readOnly || editor.view.composing) {
+        return false;
+      }
+      return runTableStructureOp(editor.view, op, range);
     },
     openSearch: (query) => {
       const sourceView = getContextView();

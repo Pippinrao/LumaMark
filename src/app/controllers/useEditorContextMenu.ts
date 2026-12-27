@@ -19,7 +19,30 @@ import { useAppStore } from '../stores/appStore';
 type UseEditorContextMenuOptions = {
   editorAvailable: boolean;
   getEditState: () => EditorEditState;
+  insertMermaidTemplate: (
+    template: CommandPayloadHandlerMap['insertMermaidTemplate'] extends (
+      payload: infer Payload,
+    ) => void
+      ? Payload extends { template: infer Template }
+        ? Template
+        : never
+      : never,
+  ) => boolean;
   navigateLinkHref: (href: string) => void | Promise<unknown>;
+  runMermaidBlockAction: (
+    range: { from: number; to: number },
+    op: 'copySource' | 'copySvg' | 'delete' | 'edit' | 'expand',
+  ) => Promise<boolean> | boolean;
+  runTableStructure: (
+    range: { col?: number; from: number; row?: number; to: number },
+    op: CommandPayloadHandlerMap['tableStructure'] extends (
+      payload: infer Payload,
+    ) => void
+      ? Payload extends { op: infer Op }
+        ? Op
+        : never
+      : never,
+  ) => boolean;
   shortcuts: CommandShortcutLabels;
 };
 
@@ -27,8 +50,11 @@ export type EditorContextPayloadHandlers = Pick<
   CommandPayloadHandlerMap,
   | 'copyImagePath'
   | 'copyLinkAddress'
+  | 'insertMermaidTemplate'
+  | 'mermaidBlock'
   | 'openLink'
   | 'revealImage'
+  | 'tableStructure'
 >;
 
 async function writeContextClipboardText(
@@ -45,7 +71,10 @@ async function writeContextClipboardText(
 export function useEditorContextMenu({
   editorAvailable,
   getEditState,
+  insertMermaidTemplate,
   navigateLinkHref,
+  runMermaidBlockAction,
+  runTableStructure,
   shortcuts,
 }: UseEditorContextMenuOptions) {
   const { t } = useTranslation();
@@ -146,10 +175,27 @@ export function useEditorContextMenu({
     () => ({
       copyImagePath: ({ src }) => onCopyImagePath(src),
       copyLinkAddress: ({ href }) => onCopyLinkAddress(href),
+      insertMermaidTemplate: ({ template }) => {
+        insertMermaidTemplate(template);
+      },
+      mermaidBlock: ({ from, op, to }) => {
+        void runMermaidBlockAction({ from, to }, op);
+      },
       openLink: ({ href }) => onOpenLink(href),
       revealImage: ({ src }) => onRevealImage(src),
+      tableStructure: ({ col, from, op, row, to }) => {
+        runTableStructure({ col, from, row, to }, op);
+      },
     }),
-    [onCopyImagePath, onCopyLinkAddress, onOpenLink, onRevealImage],
+    [
+      insertMermaidTemplate,
+      onCopyImagePath,
+      onCopyLinkAddress,
+      onOpenLink,
+      onRevealImage,
+      runMermaidBlockAction,
+      runTableStructure,
+    ],
   );
   const getContextMenuNodes = useCallback(
     (target: EditorContextTarget): CommandMenuNode[] =>

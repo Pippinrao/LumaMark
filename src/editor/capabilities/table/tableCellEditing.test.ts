@@ -2,7 +2,11 @@ import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { describe, expect, it } from 'vitest';
 import { markdownLanguage } from '../../markdown/markdownLanguage';
-import { moveToTableCellVisualLineEnd } from './tableCellEditing';
+import {
+  deleteTableRowFromCellEditor,
+  insertTableRowBelowFromCellEditor,
+  moveToTableCellVisualLineEnd,
+} from './tableCellEditing';
 
 describe('table cell editing', () => {
   it('moves End before a trailing strong delimiter', () => {
@@ -28,6 +32,16 @@ describe('table cell editing', () => {
 
     expect(moveToTableCellVisualLineEnd(view)).toBe(true);
     expect(view.state.selection.main.head).toBe(10);
+
+    view.destroy();
+  });
+
+  it('does not mutate an isolated editor that is not a nested table cell', () => {
+    const view = createView('plain text', 3);
+
+    expect(insertTableRowBelowFromCellEditor(view)).toBe(false);
+    expect(deleteTableRowFromCellEditor(view)).toBe(false);
+    expect(view.state.doc.toString()).toBe('plain text');
 
     view.destroy();
   });

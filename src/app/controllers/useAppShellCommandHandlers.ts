@@ -39,6 +39,7 @@ type UseAppShellCommandHandlersOptions = {
   openCommandPalette: () => void;
   openFile: () => void;
   openSettings: () => void;
+  openTableSizePicker: () => void;
   packageView: boolean;
   readingAppearance: Pick<
     ReturnType<typeof useReadingAppearanceModel>,
@@ -71,6 +72,7 @@ export function useAppShellCommandHandlers({
   openCommandPalette,
   openFile,
   openSettings,
+  openTableSizePicker,
   packageView,
   readingAppearance,
   settings,
@@ -110,6 +112,7 @@ export function useAppShellCommandHandlers({
     openFile,
     openSearch: editor.openSearch,
     openSettings,
+    openTableSizePicker,
     openWorkspace: () => {
       void startup.openWorkspace();
     },

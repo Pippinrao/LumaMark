@@ -68,9 +68,48 @@ export type CommandPayloadActionMap = {
     path: string;
   };
   fileTreeReveal: { path: string };
+  insertMermaidTemplate: {
+    template:
+      | 'class'
+      | 'er'
+      | 'flowchart'
+      | 'gantt'
+      | 'mindmap'
+      | 'pie'
+      | 'sequence'
+      | 'state';
+  };
   openLink: { href: string };
   openRecentFile: { path: string };
   revealImage: { src: string };
+  tableStructure: {
+    col?: number;
+    from: number;
+    op:
+      | 'alignCenter'
+      | 'alignLeft'
+      | 'alignNone'
+      | 'alignRight'
+      | 'deleteColumn'
+      | 'deleteRow'
+      | 'duplicateColumn'
+      | 'duplicateRow'
+      | 'insertColumnLeft'
+      | 'insertColumnRight'
+      | 'insertRowAbove'
+      | 'insertRowBelow'
+      | 'moveColumnLeft'
+      | 'moveColumnRight'
+      | 'moveRowDown'
+      | 'moveRowUp';
+    row?: number;
+    to: number;
+  };
+  mermaidBlock: {
+    from: number;
+    op: 'copySource' | 'copySvg' | 'delete' | 'edit' | 'expand';
+    to: number;
+  };
 };
 
 export type CommandPayloadActionId = keyof CommandPayloadActionMap;

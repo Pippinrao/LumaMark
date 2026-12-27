@@ -126,6 +126,39 @@ export function createCommandPaletteModels({
     actionCommand('insert-code-block', 'codeBlock'),
     actionCommand('insert-math-block', 'math'),
     actionCommand('insert-table', 'table'),
+    ...([
+      'flowchart',
+      'sequence',
+      'gantt',
+      'class',
+      'state',
+      'er',
+      'mindmap',
+      'pie',
+    ] as const).map((template) => {
+      const presentation = resolveCommandPresentation('insertMermaidTemplate', {
+        ...context,
+        label: t(`mermaid.template.${template}`),
+      });
+      return command(
+        `insert-mermaid-${template}`,
+        presentation.icon,
+        presentation.label,
+        {
+          action: 'insertMermaidTemplate',
+          kind: 'payloadAction',
+          payload: { template },
+        },
+        {
+          disabled: isCommandActionDisabled('insertMermaidTemplate', {
+            editorAvailable,
+            editorState,
+            fileOpening,
+            packageView,
+          }),
+        },
+      );
+    }),
     actionCommand('insert-ordered-list', 'orderedList'),
     actionCommand('toggle-strikethrough', 'strikethrough'),
   ];
@@ -286,6 +319,88 @@ export function createTopMenuModels({
         submenu('insert', FileText, t('menu.insert'), [
           item('insert-math-block', 'math'),
           item('insert-table', 'table'),
+          submenu('insert-mermaid', FileText, t('menu.mermaid'), [
+            payloadMenuItem(
+              'insert-mermaid-flowchart',
+              {
+                action: 'insertMermaidTemplate',
+                kind: 'payloadAction',
+                payload: { template: 'flowchart' },
+              },
+              context,
+              { label: t('mermaid.template.flowchart') },
+            ),
+            payloadMenuItem(
+              'insert-mermaid-sequence',
+              {
+                action: 'insertMermaidTemplate',
+                kind: 'payloadAction',
+                payload: { template: 'sequence' },
+              },
+              context,
+              { label: t('mermaid.template.sequence') },
+            ),
+            payloadMenuItem(
+              'insert-mermaid-gantt',
+              {
+                action: 'insertMermaidTemplate',
+                kind: 'payloadAction',
+                payload: { template: 'gantt' },
+              },
+              context,
+              { label: t('mermaid.template.gantt') },
+            ),
+            payloadMenuItem(
+              'insert-mermaid-class',
+              {
+                action: 'insertMermaidTemplate',
+                kind: 'payloadAction',
+                payload: { template: 'class' },
+              },
+              context,
+              { label: t('mermaid.template.class') },
+            ),
+            payloadMenuItem(
+              'insert-mermaid-state',
+              {
+                action: 'insertMermaidTemplate',
+                kind: 'payloadAction',
+                payload: { template: 'state' },
+              },
+              context,
+              { label: t('mermaid.template.state') },
+            ),
+            payloadMenuItem(
+              'insert-mermaid-er',
+              {
+                action: 'insertMermaidTemplate',
+                kind: 'payloadAction',
+                payload: { template: 'er' },
+              },
+              context,
+              { label: t('mermaid.template.er') },
+            ),
+            payloadMenuItem(
+              'insert-mermaid-mindmap',
+              {
+                action: 'insertMermaidTemplate',
+                kind: 'payloadAction',
+                payload: { template: 'mindmap' },
+              },
+              context,
+              { label: t('mermaid.template.mindmap') },
+            ),
+            payloadMenuItem(
+              'insert-mermaid-pie',
+              {
+                action: 'insertMermaidTemplate',
+                kind: 'payloadAction',
+                payload: { template: 'pie' },
+              },
+              context,
+              { label: t('mermaid.template.pie') },
+            ),
+          ]),
           item('horizontal-rule', 'horizontalRule'),
         ]),
       ],
@@ -425,7 +540,7 @@ function menuLabel(
 function payloadMenuItem(
   id: string,
   invocation: CommandPayloadInvocation,
-  context: CommandPresentationBuildContext,
+  context: CommandPresentationBuildContext | CommandBuildContext,
   { disabled = false, label }: { disabled?: boolean; label?: string } = {},
 ): CommandMenuNode {
   const presentation = resolveCommandPresentation(invocation.action, {
@@ -436,8 +551,18 @@ function payloadMenuItem(
     presentation.focusManagement === 'action'
       ? { ...invocation, focusManagement: 'action' }
       : invocation;
+  const availability =
+    'editorAvailable' in context
+      ? {
+          editorAvailable: context.editorAvailable,
+          editorState: context.editorState,
+          fileOpening: context.fileOpening,
+          packageView: context.packageView,
+        }
+      : {};
   return {
     disabled: isCommandActionDisabled(invocation.action, {
+      ...availability,
       surfaceDisabled: disabled,
     }),
     icon: presentation.icon,
@@ -694,6 +819,19 @@ export function createEditorContextMenuModels({
   const insertItems: CommandMenuNode[] = [
     item('context-insert-image', 'image', { disabled: insertTargetDisabled }),
     item('context-insert-table', 'table', { disabled: insertTargetDisabled }),
+    payloadMenuItem(
+      'context-insert-mermaid',
+      {
+        action: 'insertMermaidTemplate',
+        kind: 'payloadAction',
+        payload: { template: 'flowchart' },
+      },
+      context,
+      {
+        disabled: insertTargetDisabled,
+        label: t('menu.mermaid'),
+      },
+    ),
     item('context-horizontal-rule', 'horizontalRule', {
       disabled: insertTargetDisabled,
     }),
@@ -812,7 +950,150 @@ export function createEditorContextMenuModels({
 
   if (target.kind === 'table') {
     const range = { from: target.from, to: target.to };
+    const structurePayload = {
+      col: target.col,
+      from: target.from,
+      row: target.row,
+      to: target.to,
+    };
+    const structureDisabled = !editorAvailable || editorState.readOnly;
     contextualNodes.push(
+      submenu('context-table-row', FileText, t('table.rowActions'), [
+        payloadMenuItem(
+          'context-insert-row-above',
+          {
+            action: 'tableStructure',
+            kind: 'payloadAction',
+            payload: { ...structurePayload, op: 'insertRowAbove' },
+          },
+          context,
+          { disabled: structureDisabled, label: t('table.insertRowAbove') },
+        ),
+        payloadMenuItem(
+          'context-insert-row-below',
+          {
+            action: 'tableStructure',
+            kind: 'payloadAction',
+            payload: { ...structurePayload, op: 'insertRowBelow' },
+          },
+          context,
+          { disabled: structureDisabled, label: t('table.insertRowBelow') },
+        ),
+        payloadMenuItem(
+          'context-move-row-up',
+          {
+            action: 'tableStructure',
+            kind: 'payloadAction',
+            payload: { ...structurePayload, op: 'moveRowUp' },
+          },
+          context,
+          { disabled: structureDisabled, label: t('table.moveRowUp') },
+        ),
+        payloadMenuItem(
+          'context-move-row-down',
+          {
+            action: 'tableStructure',
+            kind: 'payloadAction',
+            payload: { ...structurePayload, op: 'moveRowDown' },
+          },
+          context,
+          { disabled: structureDisabled, label: t('table.moveRowDown') },
+        ),
+        payloadMenuItem(
+          'context-delete-row',
+          {
+            action: 'tableStructure',
+            kind: 'payloadAction',
+            payload: { ...structurePayload, op: 'deleteRow' },
+          },
+          context,
+          { disabled: structureDisabled, label: t('table.deleteRow') },
+        ),
+      ]),
+      submenu('context-table-column', FileText, t('table.columnActions'), [
+        payloadMenuItem(
+          'context-insert-column-left',
+          {
+            action: 'tableStructure',
+            kind: 'payloadAction',
+            payload: { ...structurePayload, op: 'insertColumnLeft' },
+          },
+          context,
+          { disabled: structureDisabled, label: t('table.insertColumnLeft') },
+        ),
+        payloadMenuItem(
+          'context-insert-column-right',
+          {
+            action: 'tableStructure',
+            kind: 'payloadAction',
+            payload: { ...structurePayload, op: 'insertColumnRight' },
+          },
+          context,
+          { disabled: structureDisabled, label: t('table.insertColumnRight') },
+        ),
+        payloadMenuItem(
+          'context-move-column-left',
+          {
+            action: 'tableStructure',
+            kind: 'payloadAction',
+            payload: { ...structurePayload, op: 'moveColumnLeft' },
+          },
+          context,
+          { disabled: structureDisabled, label: t('table.moveColumnLeft') },
+        ),
+        payloadMenuItem(
+          'context-move-column-right',
+          {
+            action: 'tableStructure',
+            kind: 'payloadAction',
+            payload: { ...structurePayload, op: 'moveColumnRight' },
+          },
+          context,
+          { disabled: structureDisabled, label: t('table.moveColumnRight') },
+        ),
+        payloadMenuItem(
+          'context-delete-column',
+          {
+            action: 'tableStructure',
+            kind: 'payloadAction',
+            payload: { ...structurePayload, op: 'deleteColumn' },
+          },
+          context,
+          { disabled: structureDisabled, label: t('table.deleteColumn') },
+        ),
+      ]),
+      submenu('context-table-align', FileText, t('table.alignmentActions'), [
+        payloadMenuItem(
+          'context-align-left',
+          {
+            action: 'tableStructure',
+            kind: 'payloadAction',
+            payload: { ...structurePayload, op: 'alignLeft' },
+          },
+          context,
+          { disabled: structureDisabled, label: t('table.alignLeft') },
+        ),
+        payloadMenuItem(
+          'context-align-center',
+          {
+            action: 'tableStructure',
+            kind: 'payloadAction',
+            payload: { ...structurePayload, op: 'alignCenter' },
+          },
+          context,
+          { disabled: structureDisabled, label: t('table.alignCenter') },
+        ),
+        payloadMenuItem(
+          'context-align-right',
+          {
+            action: 'tableStructure',
+            kind: 'payloadAction',
+            payload: { ...structurePayload, op: 'alignRight' },
+          },
+          context,
+          { disabled: structureDisabled, label: t('table.alignRight') },
+        ),
+      ]),
       rangeMenuItem(
         'context-copy-table',
         'copyTable',
@@ -828,6 +1109,63 @@ export function createEditorContextMenuModels({
         ),
         danger: true,
       },
+    );
+  }
+
+  if (target.kind === 'mermaid') {
+    const mermaidDisabled = !editorAvailable;
+    const mutateDisabled = mermaidDisabled || editorState.readOnly;
+    contextualNodes.push(
+      payloadMenuItem(
+        'context-edit-mermaid',
+        {
+          action: 'mermaidBlock',
+          kind: 'payloadAction',
+          payload: { from: target.from, op: 'edit', to: target.to },
+        },
+        context,
+        { disabled: mutateDisabled, label: t('mermaid.editSource') },
+      ),
+      payloadMenuItem(
+        'context-expand-mermaid',
+        {
+          action: 'mermaidBlock',
+          kind: 'payloadAction',
+          payload: { from: target.from, op: 'expand', to: target.to },
+        },
+        context,
+        { disabled: mermaidDisabled, label: t('mediaViewer.title') },
+      ),
+      payloadMenuItem(
+        'context-copy-mermaid-source',
+        {
+          action: 'mermaidBlock',
+          kind: 'payloadAction',
+          payload: { from: target.from, op: 'copySource', to: target.to },
+        },
+        context,
+        { disabled: mermaidDisabled, label: t('mermaid.copySource') },
+      ),
+      payloadMenuItem(
+        'context-copy-mermaid-svg',
+        {
+          action: 'mermaidBlock',
+          kind: 'payloadAction',
+          payload: { from: target.from, op: 'copySvg', to: target.to },
+        },
+        context,
+        { disabled: mermaidDisabled, label: t('mermaid.copySvg') },
+      ),
+      payloadMenuItem(
+        'context-delete-mermaid',
+        {
+          action: 'mermaidBlock',
+          kind: 'payloadAction',
+          payload: { from: target.from, op: 'delete', to: target.to },
+        },
+        context,
+        { disabled: mutateDisabled, label: t('mermaid.delete') },
+      ),
     );
   }
 

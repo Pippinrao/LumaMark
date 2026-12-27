@@ -25,6 +25,10 @@ export function isCommandActionDisabled(
 ): boolean {
   const policy = getCommandDescriptor(action).availability;
 
+  if (surfaceDisabled) {
+    return true;
+  }
+
   if (fileOpening && policy.blockWhileFileOpening) {
     return true;
   }

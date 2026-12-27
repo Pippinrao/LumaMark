@@ -38,6 +38,18 @@ export function beginMermaidSourceEditing(
   return true;
 }
 
+export function exitMermaidSourceEditing(view: EditorView): boolean {
+  if (!activeMermaidBlock(view.state)) {
+    return false;
+  }
+
+  view.dispatch({
+    effects: setActiveMermaidBlockEffect.of(null),
+  });
+  view.focus();
+  return true;
+}
+
 export function mermaidSourceEditingKeymap(): Extension {
   return keymap.of([
     {

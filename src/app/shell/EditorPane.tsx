@@ -101,7 +101,11 @@ function resolveWidgetTableTarget(
   }
 
   try {
-    const position = editor.view.posAtDOM(widget);
+    const cell = eventTarget.closest('.tbl-cell');
+    const position =
+      cell instanceof HTMLElement
+        ? editor.view.posAtDOM(cell)
+        : editor.view.posAtDOM(widget);
     return deriveTableInteractionAtPosition(editor.view.state, position);
   } catch {
     return null;

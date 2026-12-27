@@ -2,6 +2,7 @@ import { EditorState } from '@codemirror/state';
 import { EditorView, WidgetType } from '@codemirror/view';
 import { i18n } from '../../../shared/i18n';
 import type { EditorMediaPreviewRequestHandler } from '../../core/editorEvents';
+import { writeEditorClipboardText } from '../../core/editorClipboard';
 import { isEditorRenderLocked } from '../../core/editorRenderLock';
 import { announceReadOnlyEditAttempt } from '../../core/readOnlyEditAttempt';
 import type { AbsoluteMermaidBlock } from './mermaidBlockDetection';
@@ -10,9 +11,12 @@ import {
 } from './mermaidEditingState';
 import {
   beginMermaidSourceEditing,
+  exitMermaidSourceEditing,
   resolveCurrentMermaidBlock,
 } from './mermaidInlineEditor';
 import type { MermaidRenderScheduler } from './mermaidRenderScheduler';
+import { formatMermaidError } from './formatMermaidError';
+import { detectMermaidDiagramKind } from './mermaidTemplates';
 import { safeMermaidConfig } from './mermaidRenderAdapter';
 import { getMediaPreviewButtonLabel } from '../mediaPreviewButton';
 import {
@@ -74,8 +78,19 @@ export class MermaidBlockWidget extends WidgetType {
   }
 
   toDOM(view: EditorView): HTMLElement {
+    const diagramKind = detectMermaidDiagramKind(this.block.content);
     const dom: MermaidWidgetDom = createMermaidWidgetDom({
+      diagramKind,
+      editing: this.editing,
       expandLabel: getMediaPreviewButtonLabel(view.state),
+      onCopySource: () => {
+        void writeEditorClipboardText(this.block.content);
+      },
+      onCopySvg: () => {
+        if (this.renderedSvg) {
+          void writeEditorClipboardText(this.renderedSvg);
+        }
+      },
       onDelete: this.sourceControlsEnabled
         ? () => {
             this.deleteBlock(view, dom.wrapper);
@@ -96,7 +111,11 @@ export class MermaidBlockWidget extends WidgetType {
             }
           }
         : undefined,
+      onFinishEditing: () => {
+        exitMermaidSourceEditing(view);
+      },
     });
+    dom.wrapper.dataset.diagramKind = diagramKind;
 
     if (this.editing) {
       dom.wrapper.classList.add('lm-mermaid-preview-editing');
@@ -165,16 +184,34 @@ export class MermaidBlockWidget extends WidgetType {
     this.cancelRender?.();
     this.cancelRender = this.scheduler.request({
       blockId: this.block.blockId,
-      config: safeMermaidConfig(this.options.config),
+      config: safeMermaidConfig(this.options.config, this.theme),
       jobOwner: view,
       mermaidVersion: this.options.mermaidVersion ?? this.defaultMermaidVersion,
-      onError: () => {
+      onError: (error) => {
         dom.expand?.setAttribute('hidden', '');
         dom.wrapper.classList.add('lm-mermaid-preview-error');
         dom.wrapper.dataset.status = 'error';
         dom.status.hidden = false;
         dom.status.className = 'lm-mermaid-error';
-        dom.status.textContent = i18n.t('mermaid.renderFailed');
+        const detail = formatMermaidError(error);
+        dom.status.replaceChildren();
+        const title = document.createElement('strong');
+        title.textContent = i18n.t('mermaid.errorTitle');
+        const summary = document.createElement('pre');
+        summary.className = 'lm-mermaid-error-detail';
+        summary.textContent = detail || i18n.t('mermaid.renderFailed');
+        dom.status.append(title, summary);
+        if (this.sourceControlsEnabled) {
+          const edit = document.createElement('button');
+          edit.type = 'button';
+          edit.className = 'lm-mermaid-error-edit';
+          edit.textContent = i18n.t('mermaid.editSource');
+          edit.addEventListener('click', (event) => {
+            event.preventDefault();
+            beginMermaidSourceEditing(view, dom.wrapper, this.block);
+          });
+          dom.status.append(edit);
+        }
         this.geometry.sync();
       },
       onLoading: () => {

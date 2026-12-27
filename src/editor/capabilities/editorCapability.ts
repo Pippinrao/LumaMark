@@ -14,7 +14,7 @@ export type EditorCapabilityCommands = {
   deleteImageReference(range: { from: number; to: number }): boolean;
   deleteTable(range?: EditorInteractionRange): boolean;
   insertMathBlock(): boolean;
-  insertTable(): boolean;
+  insertTable(size?: { cols: number; rows: number }): boolean;
   insertImages(
     images: readonly { alt: string; markdownSource: string }[],
     position?: { x: number; y: number },

@@ -4,7 +4,7 @@
 
 Date: 2026-07-05
 
-Updated: 2026-09-22 (preserve cell selections and original-source positions)
+Updated: 2026-12-27 (structure-ops engine, localized handle menus, insert size picker)
 
 ## Context
 
@@ -18,7 +18,8 @@ LumaMark keeps only a thin integration layer:
 
 - Live preview enables `markdownTables()` and table autocompletion.
 - Source mode does not enable table widgets; it shows raw Markdown.
-- Menu commands only add “copy current table Markdown source” and “delete current table block”.
+- Menu commands add copy/delete plus row, column, and alignment operations. Those structure edits go through a pure GFM transform engine (`tableStructureOps`) so live preview and source mode share one undoable transaction path.
+- Built-in handle menus stay owned by `codemirror-markdown-tables`; LumaMark relabels them in place for English and Simplified Chinese.
 - Visual differences are adjusted via CSS/theme adapters; table editing interaction is not rewritten.
 - The dependency is pinned to `1.0.0`. A pnpm patch preserves vertical caret goals, mounts ordinary GFM tables without passive reformatting, and fixes the selection handoff described below. Table editing and serialization continue to use the mature component.
 

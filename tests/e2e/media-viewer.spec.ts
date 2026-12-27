@@ -312,7 +312,10 @@ test('never exposes a viewer action or overlay for a failed Mermaid render', asy
 
   const failed = page.locator('.lm-mermaid-preview[data-status="error"]');
   await expect(failed).toBeVisible();
-  await expect(failed).toContainText('Mermaid 渲染失败');
+  await expect(failed).toContainText('Mermaid 语法错误');
+  await expect(failed.locator('.lm-mermaid-error-detail')).toContainText(
+    'this is not valid mermaid',
+  );
   await expect(failed.getByRole('button', { name: '展开查看' })).toHaveCount(0);
   await expect(page.getByRole('dialog', { name: '图片查看器' })).toHaveCount(0);
   await expect(page.locator('.lm-media-viewer-overlay')).toHaveCount(0);

@@ -2162,7 +2162,11 @@ test('supports table insert and delete shortcuts', async ({ page }) => {
   await page.keyboard.press('Control+A');
   await page.keyboard.insertText('before\n');
 
-  await page.keyboard.press('Control+Alt+T');
+  await page.keyboard.press('Control+T');
+  const insertDialog = page.getByRole('dialog', { name: '插入表格' });
+  await expect(insertDialog).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(insertDialog).toBeHidden();
 
   await expect(page.locator('.tbl-table-widget .tbl-table')).toBeVisible();
 
@@ -2197,7 +2201,11 @@ test('shows table shortcuts in top and editor context menus', async ({ page }) =
   await editor.click();
   await page.keyboard.press('Control+A');
   await page.keyboard.insertText('before\n');
-  await page.keyboard.press('Control+Alt+T');
+  await page.keyboard.press('Control+T');
+  const insertDialog = page.getByRole('dialog', { name: '插入表格' });
+  await expect(insertDialog).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(insertDialog).toBeHidden();
   await expect(page.locator('.tbl-table-widget .tbl-table')).toBeVisible();
 
   await page.locator('.tbl-table-widget').click({ button: 'right' });

@@ -11,6 +11,7 @@ type AppDialogsProps = {
   mediaViewer: ReactNode;
   recoveryDraftDialog: ReactNode;
   settingsDialog: ReactNode;
+  tableSizePicker: ReactNode;
   updateDialog: ReactNode;
 };
 
@@ -25,6 +26,7 @@ export function AppDialogs({
   mediaViewer,
   recoveryDraftDialog,
   settingsDialog,
+  tableSizePicker,
   updateDialog,
 }: AppDialogsProps) {
   return (
@@ -39,6 +41,7 @@ export function AppDialogs({
       {mediaViewer}
       {recoveryDraftDialog}
       {settingsDialog}
+      {tableSizePicker}
       {updateDialog}
     </Suspense>
   );

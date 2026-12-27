@@ -365,6 +365,9 @@ describe('shared command contracts', () => {
     const payloadActions: CommandPayloadHandlerMap = {
       copyImagePath: vi.fn(),
       copyLinkAddress: vi.fn(),
+      insertMermaidTemplate: vi.fn(),
+      mermaidBlock: vi.fn(),
+      tableStructure: vi.fn(),
       fileTreeCopyPath: vi.fn(),
       fileTreeCreateDirectory: vi.fn(),
       fileTreeCreateFile: vi.fn(),
@@ -508,6 +511,14 @@ describe('createCommandPaletteModels', () => {
       'insert-code-block',
       'insert-math-block',
       'insert-table',
+      'insert-mermaid-flowchart',
+      'insert-mermaid-sequence',
+      'insert-mermaid-gantt',
+      'insert-mermaid-class',
+      'insert-mermaid-state',
+      'insert-mermaid-er',
+      'insert-mermaid-mindmap',
+      'insert-mermaid-pie',
       'insert-ordered-list',
       'toggle-strikethrough',
     ]);
@@ -554,6 +565,14 @@ describe('createCommandPaletteModels', () => {
       'insert-code-block',
       'insert-math-block',
       'insert-table',
+      'insert-mermaid-flowchart',
+      'insert-mermaid-sequence',
+      'insert-mermaid-gantt',
+      'insert-mermaid-class',
+      'insert-mermaid-state',
+      'insert-mermaid-er',
+      'insert-mermaid-mindmap',
+      'insert-mermaid-pie',
       'insert-ordered-list',
       'toggle-strikethrough',
     ]);
@@ -652,6 +671,7 @@ describe('createEditorContextMenuModels', () => {
     ).toEqual([
       'context-insert-image',
       'context-insert-table',
+      'context-insert-mermaid',
       'context-horizontal-rule',
     ]);
     expect(findNode(nodes, 'context-insert-table')).toMatchObject({
@@ -680,6 +700,15 @@ describe('createEditorContextMenuModels', () => {
       'copyTable',
       'deleteTable',
     ]);
+    expect(findNode(nodes, 'context-insert-row-below')).toMatchObject({
+      invocation: {
+        action: 'tableStructure',
+        kind: 'payloadAction',
+      },
+    });
+    expect(findNode(nodes, 'context-insert-row-below')).not.toMatchObject({
+      disabled: true,
+    });
     expect(findNode(nodes, 'context-copy-table')).toMatchObject({
       invocation: {
         action: 'copyTable',
@@ -1139,6 +1168,14 @@ describe('createTopMenuModels', () => {
         'code-block:codeBlock:Ctrl+Shift+K',
         'insert-math-block:math:Ctrl+Shift+M',
         'insert-table:table:Ctrl+T',
+        'insert-mermaid-flowchart:insertMermaidTemplate:',
+        'insert-mermaid-sequence:insertMermaidTemplate:',
+        'insert-mermaid-gantt:insertMermaidTemplate:',
+        'insert-mermaid-class:insertMermaidTemplate:',
+        'insert-mermaid-state:insertMermaidTemplate:',
+        'insert-mermaid-er:insertMermaidTemplate:',
+        'insert-mermaid-mindmap:insertMermaidTemplate:',
+        'insert-mermaid-pie:insertMermaidTemplate:',
         'horizontal-rule:horizontalRule:',
       ],
       theme: [
@@ -1217,6 +1254,7 @@ describe('createTopMenuModels', () => {
       'code-block',
       'insert-math-block',
       'insert-table',
+      'insert-mermaid-flowchart',
       'horizontal-rule',
       'bold',
       'italic',

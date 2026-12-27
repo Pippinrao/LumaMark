@@ -700,7 +700,10 @@ describe('mermaidPreviewExtension', () => {
     await vi.runAllTimersAsync();
 
     expect(parent.querySelector('.lm-mermaid-error')?.textContent).toContain(
-      'Mermaid 渲染失败',
+      'Mermaid 语法错误',
+    );
+    expect(parent.querySelector('.lm-mermaid-error-detail')?.textContent).toContain(
+      'bad syntax',
     );
     expect(parent.querySelector('.lm-mermaid-edit-source')).not.toBeNull();
     expect(parent.querySelector('.lm-mermaid-editor')).toBeNull();
@@ -1714,7 +1717,7 @@ describe('mermaidPreviewExtension', () => {
     expect(view.contentDOM.textContent).toContain('not valid mermaid');
     expect(view.state.doc.toString()).toContain('not valid mermaid');
     expect(parent.querySelector('.lm-mermaid-error')?.textContent).toContain(
-      'Mermaid 渲染失败',
+      'Mermaid 语法错误',
     );
 
     view.destroy();
@@ -1866,6 +1869,34 @@ describe('mermaidPreviewExtension', () => {
     parent.remove();
   });
 
+  it('enters source editing when the rendered diagram is double-clicked', async () => {
+    vi.useFakeTimers();
+    const doc = ['```mermaid', 'flowchart TD', '  A --> B', '```', '', 'after'].join(
+      '\n',
+    );
+    const scheduler = new MermaidRenderScheduler({
+      debounceMs: 0,
+      render: vi.fn().mockResolvedValue('<svg></svg>'),
+    });
+    const { parent, view } = createView(doc, scheduler);
+    view.dispatch({
+      selection: EditorSelection.cursor(doc.indexOf('after')),
+    });
+    await vi.runAllTimersAsync();
+
+    const preview = parent.querySelector<HTMLElement>('.lm-mermaid-preview');
+    preview?.dispatchEvent(
+      new MouseEvent('dblclick', { bubbles: true, cancelable: true }),
+    );
+
+    expect(parent.querySelector('.lm-mermaid-preview-editing')).not.toBeNull();
+    expect(parent.querySelector('.lm-mermaid-edit-header')).not.toBeNull();
+    expect(activeMermaidBlock(view.state)).not.toBeNull();
+
+    view.destroy();
+    parent.remove();
+  });
+
   it('shows an empty placeholder instead of a render error for a blank mermaid fence', () => {
     const scheduler = new MermaidRenderScheduler({
       debounceMs: 0,
@@ -1876,9 +1907,9 @@ describe('mermaidPreviewExtension', () => {
 
     expect(requestSpy).not.toHaveBeenCalled();
     expect(parent.querySelector('.lm-mermaid-preview-error')).toBeNull();
-    expect(parent.querySelector('[data-status="empty"]')?.textContent).toBe(
-      i18n.t('mermaid.emptyPreview'),
-    );
+    expect(
+      parent.querySelector('[data-status="empty"] .lm-mermaid-status')?.textContent,
+    ).toBe(i18n.t('mermaid.emptyPreview'));
 
     view.destroy();
     parent.remove();

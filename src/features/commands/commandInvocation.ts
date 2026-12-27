@@ -147,6 +147,25 @@ function runPayloadAction(
         handlers?.payloadActions?.revealImage,
       )(invocation.payload);
       return;
+    case 'insertMermaidTemplate':
+      assertStringPayload(invocation.action, invocation.payload, ['template']);
+      requireCommandHandler(
+        invocation.action,
+        handlers?.payloadActions?.insertMermaidTemplate,
+      )(invocation.payload);
+      return;
+    case 'tableStructure':
+      requireCommandHandler(
+        invocation.action,
+        handlers?.payloadActions?.tableStructure,
+      )(invocation.payload);
+      return;
+    case 'mermaidBlock':
+      requireCommandHandler(
+        invocation.action,
+        handlers?.payloadActions?.mermaidBlock,
+      )(invocation.payload);
+      return;
     default:
       assertNever(invocation);
   }

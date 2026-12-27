@@ -33,6 +33,26 @@ describe('table commands', () => {
     parent.remove();
   });
 
+  it('inserts a table with the requested row and column size', () => {
+    const { parent, view } = createView('before\n', 7);
+
+    expect(insertMarkdownTable(view, { cols: 3, rows: 3 })).toBe(true);
+    expect(view.state.doc.toString()).toBe(
+      [
+        'before',
+        '',
+        '|   |   |   |',
+        '| - | - | - |',
+        '|   |   |   |',
+        '|   |   |   |',
+        '',
+      ].join('\n'),
+    );
+
+    view.destroy();
+    parent.remove();
+  });
+
   it('copies the complete markdown table block containing the selection', async () => {
     const source = createTableSource();
     const { parent, view } = createView(source, source.indexOf('1'));

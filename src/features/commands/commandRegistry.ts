@@ -228,6 +228,18 @@ export const commandRegistry = {
   fileTreeDelete: { ...surface, icon: Trash2, labelKey: 'contextMenu.delete' },
   fileTreeRename: { ...surface, icon: Pencil, labelKey: 'contextMenu.rename' },
   fileTreeReveal: { ...surface, icon: FolderOpen, labelKey: 'contextMenu.revealInOs' },
+  insertMermaidTemplate: insertAction(FileCode2, 'menu.mermaid'),
+  mermaidBlock: { ...editor, icon: FileCode2, labelKey: 'menu.mermaid' },
+  tableStructure: {
+    availability: {
+      blockedDuringComposition: true,
+      scope: 'editor',
+      writable: true,
+    },
+    ...focusAction,
+    icon: Table2,
+    labelKey: 'menu.table',
+  },
   focusEditor: editorAction(Focus, 'command.focusEditor'),
   heading1: formatAction(Heading, 'menu.heading1', 'heading1'),
   heading2: formatAction(Heading, 'menu.heading2', 'heading2'),

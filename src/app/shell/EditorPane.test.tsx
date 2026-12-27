@@ -208,11 +208,13 @@ describe('EditorPane context menu targeting', () => {
     });
     expect(tableRanges).toHaveLength(2);
     const secondRange = tableRanges[1];
-    expect(getContextMenuNodes).toHaveBeenCalledWith({
-      from: secondRange?.from,
-      kind: 'table',
-      to: secondRange?.to,
-    });
+    expect(getContextMenuNodes).toHaveBeenCalledWith(
+      expect.objectContaining({
+        from: secondRange?.from,
+        kind: 'table',
+        to: secondRange?.to,
+      }),
+    );
     expect(prepareContextMenu).toHaveBeenCalledWith(
       secondCell,
       { x: 24, y: 32 },

@@ -45,7 +45,17 @@ export const mermaidEditingStateField =
         );
       }
 
-      if (!next || replacesWholeDocument(transaction)) {
+      if (!next) {
+        return null;
+      }
+
+      // Inserting into an empty document is a 0..0 change, which looks like a
+      // whole-document replacement. An explicit active-block effect in the same
+      // transaction must still enter source editing.
+      if (
+        replacesWholeDocument(transaction) &&
+        !hasActiveMermaidBlockEffect(transaction)
+      ) {
         return null;
       }
 
@@ -101,6 +111,12 @@ function mapActiveBlock(
     from: changes.mapPos(block.from, -1),
     to: changes.mapPos(block.to, 1),
   };
+}
+
+function hasActiveMermaidBlockEffect(transaction: Transaction): boolean {
+  return transaction.effects.some(
+    (effect) => effect.is(setActiveMermaidBlockEffect) && effect.value !== null,
+  );
 }
 
 function replacesWholeDocument(transaction: Transaction): boolean {

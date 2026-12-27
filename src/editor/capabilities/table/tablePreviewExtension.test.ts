@@ -833,7 +833,12 @@ describe('tablePreviewExtension', () => {
 
     const duplicateMenuItem = [
       ...document.querySelectorAll<HTMLElement>('.tbl-menu-item'),
-    ].find((item) => item.textContent?.trim() === 'Duplicate row');
+    ].find(
+      (item) =>
+        item.dataset.tblAction === 'duplicate-row' ||
+        item.textContent?.trim() === 'Duplicate row' ||
+        item.textContent?.trim() === '复制行',
+    );
     if (!duplicateMenuItem) {
       throw new Error('Expected the body-row table structure menu to be open.');
     }
@@ -2109,6 +2114,46 @@ describe('tablePreviewExtension', () => {
 
     expect(parent.querySelector('.tbl-table-widget .tbl-table')).not.toBeNull();
     expect(parent.querySelector('.tbl-table-widget')?.textContent).toContain('1');
+
+    editor.destroy();
+    parent.remove();
+  });
+
+  it('inserts a row below from a nested cell editor with Mod-Enter', async () => {
+    const doc = [
+      'before',
+      '',
+      '| A | B |',
+      '| --- | --- |',
+      '| 1 | 2 |',
+      '',
+      'after',
+    ].join('\n');
+    const parent = document.createElement('div');
+    document.body.appendChild(parent);
+    const editor = createEditorApi({ doc, parent });
+    editor.view.dispatch({
+      selection: { anchor: doc.indexOf('1') },
+    });
+    await settleTablePreview();
+
+    const nested = findNestedTableEditor(parent);
+    if (!nested) {
+      throw new Error('Expected an active nested table cell editor.');
+    }
+    nested.focus();
+    const handled = nested.contentDOM.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        bubbles: true,
+        cancelable: true,
+        ctrlKey: true,
+        key: 'Enter',
+      }),
+    );
+    await settleTablePreview();
+
+    expect(handled).toBe(false);
+    expect(editor.getDocumentText()).toContain('| 1 | 2 |\n|  |  |');
 
     editor.destroy();
     parent.remove();

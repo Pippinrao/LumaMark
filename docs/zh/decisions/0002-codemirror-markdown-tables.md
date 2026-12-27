@@ -4,7 +4,7 @@
 
 日期：2026-07-05
 
-更新：2026-09-22（保留单元格选区和原文位置）
+更新：2026-12-27（结构变更引擎、句柄菜单本地化、插入尺寸选择器）
 
 ## 背景
 
@@ -18,7 +18,8 @@ LumaMark 只保留薄集成层：
 
 - live preview 模式启用 `markdownTables()` 和表格 autocompletion。
 - source mode 不启用表格 widget，显示原始 Markdown。
-- 菜单命令只补充“复制当前表格 Markdown 源码”和“删除当前表格 block”。
+- 菜单命令补充复制/删除，以及行、列和对齐操作。这些结构变更走纯 GFM 变换引擎（`tableStructureOps`），实时预览与源码模式共用一次可撤销事务。
+- 内置句柄菜单仍由 `codemirror-markdown-tables` 提供；LumaMark 原地将其文案切换为英文和简体中文。
 - 视觉差异通过 CSS/theme adapter 调整，不重写表格编辑交互。
 - 依赖固定为 `1.0.0`。pnpm 补丁保留纵向光标目标、支持普通 GFM 表格在不被动格式化的情况下挂载，并修复下述选区交接问题。表格编辑和序列化继续使用成熟组件。
 

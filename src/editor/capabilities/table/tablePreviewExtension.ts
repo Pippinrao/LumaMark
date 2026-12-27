@@ -11,6 +11,7 @@ import {
   type Extension,
 } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
+import { deleteTableRow, insertTableRowBelow } from './tableStructureOps';
 import {
   markdownTableAutocompleter,
   markdownTables,
@@ -26,6 +27,8 @@ import {
   tableCellClickSyncRootExtension,
 } from './tableCellClickSync';
 import { tableCellEditingExtension } from './tableCellEditing';
+import { tableHandleMenuI18nExtension } from './tableHandleMenuI18n';
+import { tableToolbarExtension } from './tableToolbarExtension';
 import {
   createTableCellRenderLockScope,
   tableCellRenderLockNestedExtension,
@@ -39,11 +42,26 @@ export function tablePreviewExtension(renderLocked: boolean): Extension {
   return [
     tableCellRenderLockScopeExtension(renderLockScope),
     tableCellClickSyncRootExtension(),
+    tableToolbarExtension(),
+    tableHandleMenuI18nExtension(),
+    Prec.highest(
+      keymap.of([
+        {
+          key: 'Mod-Enter',
+          run: (view) => insertTableRowBelow(view),
+        },
+        {
+          key: 'Mod-Shift-Backspace',
+          run: (view) => deleteTableRow(view),
+        },
+      ]),
+    ),
     codemirrorMarkdownLanguage.data.of({
       autocomplete: markdownTableAutocompleter({
         options: [
           { cols: 2, rows: 2 },
           { cols: 3, rows: 3 },
+          { cols: 4, rows: 3 },
           { cols: 4, rows: 4 },
         ],
       }),

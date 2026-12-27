@@ -26,6 +26,7 @@ import { useAppStore } from '../stores/appStore';
 export function useAppShellModel() {
   const { t } = useTranslation();
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [tableSizePickerOpen, setTableSizePickerOpen] = useState(false);
   const updates = useUpdateModel();
   const sidebarOpen = useAppStore((s) => s.sidebarOpen);
   const setSidebarOpen = useAppStore((s) => s.setSidebarOpen);
@@ -114,6 +115,7 @@ export function useAppShellModel() {
     openCommandPalette,
     openFile: newDocumentConfirmation.requestOpenFile,
     openSettings,
+    openTableSizePicker: () => setTableSizePickerOpen(true),
     packageView: document.packageSession !== null,
     readingAppearance,
     settings,
@@ -125,7 +127,10 @@ export function useAppShellModel() {
   const editorContextMenu = useEditorContextMenu({
     editorAvailable: !startup.visible,
     getEditState: editor.getEditState,
+    insertMermaidTemplate: editor.insertMermaidTemplate,
     navigateLinkHref: navigation.navigateLinkHref,
+    runMermaidBlockAction: editor.runMermaidBlockAction,
+    runTableStructure: editor.runTableStructure,
     shortcuts,
   });
   const fileTreeContextMenu = useFileTreeContextMenu({
@@ -166,6 +171,8 @@ export function useAppShellModel() {
 
   return toAppShellModel({
     aboutOpen,
+    tableSizePickerOpen,
+    setTableSizePickerOpen,
     commandModels,
     commandPalette,
     desktopOpenRequests,

@@ -7,8 +7,11 @@ import { useAppCommandPayloadHandlers } from './useAppCommandPayloadHandlers';
 const editorHandlers: EditorContextPayloadHandlers = {
   copyImagePath: vi.fn(),
   copyLinkAddress: vi.fn(),
+  insertMermaidTemplate: vi.fn(),
+  mermaidBlock: vi.fn(),
   openLink: vi.fn(),
   revealImage: vi.fn(),
+  tableStructure: vi.fn(),
 };
 const fileTreeHandlers: FileTreeContextPayloadHandlers = {
   fileTreeCopyPath: vi.fn(),

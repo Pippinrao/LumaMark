@@ -14,12 +14,67 @@
   overflow: visible;
   border: 1px solid var(--lm-color-border-subtle);
   border-radius: var(--lm-radius-2);
-  background: color-mix(in srgb, var(--lm-color-surface) 88%, transparent);
+  background: color-mix(in srgb, var(--lm-color-surface) 92%, var(--lm-color-surface-muted));
 }
 
 .cm-content .lm-mermaid-preview:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--lm-color-accent) 44%, transparent);
   outline-offset: 2px;
+}
+
+.cm-content .lm-mermaid-badge {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  z-index: 1;
+  color: var(--lm-color-text-muted);
+  font: 500 11px / 1.2 var(--lm-font-sans);
+  letter-spacing: 0.01em;
+}
+
+.cm-content .lm-mermaid-edit-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 34px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--lm-color-border-subtle);
+  color: var(--lm-color-text-muted);
+  font-size: 12px;
+}
+
+.cm-content .lm-mermaid-edit-header[hidden] {
+  display: none;
+}
+
+.cm-content .lm-mermaid-edit-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cm-content .lm-mermaid-edit-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--lm-color-text-muted);
+}
+
+.cm-content .lm-mermaid-preview[data-status='success'] .lm-mermaid-edit-status-dot {
+  background: var(--lm-color-accent);
+}
+
+.cm-content .lm-mermaid-preview[data-status='error'] .lm-mermaid-edit-status-dot {
+  background: var(--lm-color-danger);
+}
+
+.cm-content .lm-mermaid-finish-edit {
+  border: 0;
+  background: transparent;
+  color: var(--lm-color-accent);
+  cursor: pointer;
+  font: inherit;
 }
 
 .cm-content .lm-mermaid-status,
@@ -28,8 +83,8 @@
   border-bottom: 1px solid var(--lm-color-border-subtle);
   color: var(--lm-color-text-muted);
   font-size: 0.875rem;
-  line-height: 38px;
-  padding: 0 var(--lm-space-4);
+  line-height: 1.4;
+  padding: 10px var(--lm-space-4);
 }
 
 .cm-content .lm-mermaid-status[hidden],
@@ -38,7 +93,25 @@
 }
 
 .cm-content .lm-mermaid-error {
-  color: #b42318;
+  color: var(--lm-color-danger);
+}
+
+.cm-content .lm-mermaid-error-detail {
+  margin: 6px 0 0;
+  overflow: auto;
+  color: var(--lm-color-text);
+  font: 12px / 1.45 var(--lm-font-mono);
+  white-space: pre-wrap;
+}
+
+.cm-content .lm-mermaid-error-edit {
+  margin-top: 8px;
+  border: 1px solid var(--lm-color-border-subtle);
+  border-radius: var(--lm-radius-1);
+  background: var(--lm-color-surface);
+  color: var(--lm-color-text);
+  cursor: pointer;
+  padding: 4px 8px;
 }
 
 .cm-content .lm-mermaid-actions {
@@ -69,6 +142,8 @@
 }
 
 .cm-content .lm-mermaid-edit-source,
+.cm-content .lm-mermaid-copy-source,
+.cm-content .lm-mermaid-copy-svg,
 .cm-content .lm-mermaid-actions .lm-media-preview-expand,
 .cm-content .lm-mermaid-delete {
   display: inline-flex;
@@ -80,7 +155,7 @@
   padding: 0;
   border: 1px solid var(--lm-color-border-subtle);
   border-radius: var(--lm-radius-1);
-  background: color-mix(in srgb, var(--lm-color-surface) 92%, transparent);
+  background: color-mix(in srgb, var(--lm-color-surface) 88%, transparent);
   color: var(--lm-color-text);
   box-shadow: 0 6px 18px color-mix(in srgb, var(--lm-color-text) 12%, transparent);
   cursor: pointer;
@@ -92,6 +167,8 @@
 
 .cm-content .lm-mermaid-edit-source:hover,
 .cm-content .lm-mermaid-edit-source:focus-visible,
+.cm-content .lm-mermaid-copy-source:hover,
+.cm-content .lm-mermaid-copy-svg:hover,
 .cm-content .lm-mermaid-actions .lm-media-preview-expand:hover,
 .cm-content .lm-mermaid-actions .lm-media-preview-expand:focus-visible,
 .cm-content .lm-mermaid-delete:hover,
@@ -102,18 +179,20 @@
 }
 
 .cm-content .lm-mermaid-edit-source svg,
+.cm-content .lm-mermaid-copy-source svg,
+.cm-content .lm-mermaid-copy-svg svg,
 .cm-content .lm-mermaid-actions .lm-media-preview-expand svg,
 .cm-content .lm-mermaid-delete svg {
   pointer-events: none;
 }
 
 .cm-content .lm-mermaid-delete:hover {
-  color: #b42318;
+  color: var(--lm-color-danger);
 }
 
 .cm-content .lm-mermaid-preview-error {
-  border-color: color-mix(in srgb, #d92d20 38%, var(--lm-color-border-subtle));
-  background: color-mix(in srgb, var(--lm-color-surface) 90%, #fce8e6);
+  border-color: color-mix(in srgb, var(--lm-color-danger) 38%, var(--lm-color-border-subtle));
+  background: color-mix(in srgb, var(--lm-color-danger) 10%, var(--lm-color-surface));
 }
 
 .cm-content .lm-mermaid-svg:empty {
@@ -126,6 +205,8 @@
 }
 
 .cm-content .lm-mermaid-svg {
-  padding: 0;
+  display: flex;
+  justify-content: center;
+  padding: 20px 24px;
   overflow: visible;
 }

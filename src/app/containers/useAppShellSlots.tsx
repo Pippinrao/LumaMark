@@ -47,6 +47,11 @@ const LazyMediaViewerDialog = lazy(() =>
     default: module.MediaViewerDialog,
   })),
 );
+const LazyTableSizePickerDialog = lazy(() =>
+  import('../../features/table-picker/TableSizePickerDialog').then((module) => ({
+    default: module.TableSizePickerDialog,
+  })),
+);
 
 type AppShellModel = ReturnType<typeof useAppShellModel>;
 
@@ -202,6 +207,18 @@ export function useAppShellSlots(
                 open={model.mediaViewer.open}
                 request={model.mediaViewer.request}
                 sessionId={model.mediaViewer.sessionId}
+              />
+            ) : null
+          }
+          tableSizePicker={
+            model.tableSizePickerOpen ? (
+              <LazyTableSizePickerDialog
+                onInsert={(size) => {
+                  model.insertTable(size);
+                }}
+                onOpenChange={model.setTableSizePickerOpen}
+                onReturnFocus={model.restoreDialogFocus}
+                open={model.tableSizePickerOpen}
               />
             ) : null
           }

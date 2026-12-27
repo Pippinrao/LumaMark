@@ -1,4 +1,9 @@
 import type { MermaidRenderSchedulerOptions } from './mermaidRenderScheduler';
+import {
+  MERMAID_THEME_VERSION,
+  mermaidThemeVariables,
+  type MermaidThemeName,
+} from './mermaidTheme';
 
 export type SafeMermaidConfig = Record<string, unknown> & {
   securityLevel: 'strict';
@@ -19,10 +24,14 @@ export type MermaidRenderInput = {
 
 export function safeMermaidConfig(
   config: Record<string, unknown> | undefined,
+  theme: MermaidThemeName = 'default',
 ): SafeMermaidConfig {
   return {
     ...config,
     securityLevel: 'strict',
+    theme: 'base',
+    themeVariables: mermaidThemeVariables(theme),
+    themeVersion: MERMAID_THEME_VERSION,
   };
 }
 
@@ -34,9 +43,9 @@ export async function renderWithMermaid({
   const mermaid = (await import('mermaid')).default;
   const mermaidTheme = theme === 'dark' ? 'dark' : 'default';
   mermaid.initialize({
-    ...safeMermaidConfig(config),
+    ...safeMermaidConfig(config, mermaidTheme),
     startOnLoad: false,
-    theme: mermaidTheme,
+    theme: 'base',
   });
   const result = await mermaid.render(
     `lm-mermaid-${crypto.randomUUID()}`,

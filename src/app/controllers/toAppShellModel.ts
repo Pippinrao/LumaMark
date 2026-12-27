@@ -21,6 +21,8 @@ import type { useUpdateModel } from './useUpdateModel';
 
 type AppShellModelParts = {
   aboutOpen: boolean;
+  setTableSizePickerOpen: (open: boolean) => void;
+  tableSizePickerOpen: boolean;
   commandModels: ReturnType<typeof useAppCommandModels>;
   commandPalette: ReturnType<typeof useCommandPaletteModel>;
   desktopOpenRequests: ReturnType<typeof useDesktopOpenRequests>;
@@ -50,6 +52,8 @@ type AppShellModelParts = {
 
 export function toAppShellModel({
   aboutOpen,
+  setTableSizePickerOpen,
+  tableSizePickerOpen,
   commandModels,
   commandPalette,
   desktopOpenRequests,
@@ -84,6 +88,8 @@ export function toAppShellModel({
   return {
     ...settings,
     aboutOpen,
+    setTableSizePickerOpen,
+    tableSizePickerOpen,
     commandPaletteOpen: commandPalette.open,
     commands: commandModels.commands,
     confirmNewDocument: newDocumentConfirmation.confirmNewDocument,
@@ -123,6 +129,7 @@ export function toAppShellModel({
     },
     focusMode,
     headings: document.headings,
+    insertTable: editor.insertTable,
     labels: createAppShellLabels({
       documentStatistics: document.documentStatistics.statistics,
       statusKey: document.statusKey,

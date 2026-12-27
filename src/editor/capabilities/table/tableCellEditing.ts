@@ -1,6 +1,7 @@
 import { syntaxTree } from '@codemirror/language';
 import { EditorSelection, Prec, type Extension } from '@codemirror/state';
-import { keymap, type EditorView } from '@codemirror/view';
+import { EditorView, keymap } from '@codemirror/view';
+import { deleteTableRow, insertTableRowBelow } from './tableStructureOps';
 
 const TRAILING_INLINE_MARKS = new Set([
   'CodeMark',
@@ -55,6 +56,14 @@ export function moveToTableCellVisualLineEnd(view: EditorView): boolean {
   return true;
 }
 
+export function insertTableRowBelowFromCellEditor(view: EditorView): boolean {
+  return runTableStructureOnRoot(view, insertTableRowBelow);
+}
+
+export function deleteTableRowFromCellEditor(view: EditorView): boolean {
+  return runTableStructureOnRoot(view, deleteTableRow);
+}
+
 export function tableCellEditingExtension(): Extension {
   return Prec.highest(
     keymap.of([
@@ -62,6 +71,31 @@ export function tableCellEditingExtension(): Extension {
         key: 'End',
         run: moveToTableCellVisualLineEnd,
       },
+      {
+        key: 'Mod-Enter',
+        run: insertTableRowBelowFromCellEditor,
+      },
+      {
+        key: 'Mod-Shift-Backspace',
+        run: deleteTableRowFromCellEditor,
+      },
     ]),
   );
+}
+
+function runTableStructureOnRoot(
+  nested: EditorView,
+  run: (root: EditorView) => boolean,
+): boolean {
+  const rootDom = nested.dom.parentElement?.closest('.cm-editor');
+  if (!(rootDom instanceof HTMLElement) || rootDom === nested.dom) {
+    return false;
+  }
+
+  const root = EditorView.findFromDOM(rootDom);
+  if (!root || root.state.readOnly) {
+    return false;
+  }
+
+  return run(root);
 }

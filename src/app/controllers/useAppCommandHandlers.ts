@@ -34,6 +34,7 @@ type UseAppCommandHandlersOptions = {
   openFile: () => void;
   openSearch: () => void;
   openSettings: () => void;
+  openTableSizePicker: () => void;
   openWorkspace: () => void;
   packageView: boolean;
   paste: () => Promise<boolean>;
@@ -80,6 +81,7 @@ export function useAppCommandHandlers({
   openFile,
   openSearch,
   openSettings,
+  openTableSizePicker,
   openWorkspace,
   packageView,
   paste,
@@ -147,7 +149,7 @@ export function useAppCommandHandlers({
       paragraph: formatHandler('paragraph'),
       quote: formatHandler('quote'),
       strikethrough: formatHandler('strikethrough'),
-      table: formatHandler('table'),
+      table: guardAction('table', openTableSizePicker),
       taskList: formatHandler('taskList'),
       unorderedList: formatHandler('unorderedList'),
     } satisfies Record<MarkdownFormatCommand, () => void>;
@@ -250,6 +252,7 @@ export function useAppCommandHandlers({
     openFile,
     openSearch,
     openSettings,
+    openTableSizePicker,
     openWorkspace,
     packageView,
     paste,

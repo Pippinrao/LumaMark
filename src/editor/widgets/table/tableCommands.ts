@@ -4,3 +4,23 @@ export {
   deleteCurrentMarkdownTable,
   insertMarkdownTable,
 } from '../../capabilities/table/tableCommands';
+export {
+  canDeleteTableColumn,
+  canDeleteTableRow,
+  canMoveTableColumn,
+  canMoveTableRow,
+  deleteTableColumn,
+  deleteTableRow,
+  duplicateTableColumn,
+  duplicateTableRow,
+  insertTableColumnLeft,
+  insertTableColumnRight,
+  insertTableRowAbove,
+  insertTableRowBelow,
+  moveTableColumnLeft,
+  moveTableColumnRight,
+  moveTableRowDown,
+  moveTableRowUp,
+  resolveTableStructureTarget,
+  setTableColumnAlignment,
+} from '../../capabilities/table/tableStructureOps';

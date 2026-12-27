@@ -40,6 +40,8 @@ import {
 import { allowReadOnlyDocumentChange } from './readOnlyEditAttempt';
 import { invalidatePendingImageImports } from '../capabilities/image/imageInputExtension';
 import { relabelMediaPreviewButtons } from '../capabilities/mediaPreviewButton';
+import { relabelTableControls } from '../capabilities/table/tableToolbarExtension';
+import { relabelMermaidWidgets } from '../capabilities/mermaid/mermaidWidgetDom';
 import { relabelTaskCheckboxes } from '../wysiwyg/markdownDecorations';
 import {
   documentSourceFormatField,
@@ -300,6 +302,8 @@ export class CodeMirrorEditorApi implements EditorApi {
     this.language = language;
     Object.assign(this.searchPhrases, getEditorSearchPhrases(language));
     relabelMediaPreviewButtons(this.editorView.dom, language);
+    relabelTableControls(this.editorView.dom, language);
+    relabelMermaidWidgets(this.editorView.dom);
     relabelTaskCheckboxes(
       this.editorView.dom,
       this.searchPhrases['Toggle task completion'],

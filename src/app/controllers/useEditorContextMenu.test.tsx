@@ -82,7 +82,10 @@ describe('useEditorContextMenu clipboard actions', () => {
             clipboardReadAvailable: false,
             clipboardWriteAvailable: false,
           }),
+          insertMermaidTemplate: vi.fn(() => true),
           navigateLinkHref: vi.fn(),
+          runMermaidBlockAction: vi.fn(() => true),
+          runTableStructure: vi.fn(() => true),
           shortcuts,
         }),
       );
@@ -141,7 +144,10 @@ describe('useEditorContextMenu clipboard actions', () => {
             clipboardReadAvailable: false,
             clipboardWriteAvailable: true,
           }),
+          insertMermaidTemplate: vi.fn(() => true),
           navigateLinkHref: vi.fn(),
+          runMermaidBlockAction: vi.fn(() => true),
+          runTableStructure: vi.fn(() => true),
           shortcuts,
         }),
       );
@@ -181,7 +187,10 @@ describe('useEditorContextMenu clipboard actions', () => {
           clipboardReadAvailable: false,
           clipboardWriteAvailable: true,
         }),
+        insertMermaidTemplate: vi.fn(() => true),
         navigateLinkHref: vi.fn(),
+        runMermaidBlockAction: vi.fn(() => true),
+        runTableStructure: vi.fn(() => true),
         shortcuts,
       }),
     );
@@ -239,7 +248,10 @@ describe('useEditorContextMenu link actions', () => {
           clipboardReadAvailable: false,
           clipboardWriteAvailable: false,
         }),
+        insertMermaidTemplate: vi.fn(() => true),
         navigateLinkHref,
+        runMermaidBlockAction: vi.fn(() => true),
+        runTableStructure: vi.fn(() => true),
         shortcuts,
       }),
     );

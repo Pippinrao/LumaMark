@@ -51,6 +51,19 @@ export function createLivePreviewExtensions(
   ];
 }
 
+export {
+  copyMermaidSource,
+  deleteMermaidBlock,
+  editMermaidBlock,
+  insertMermaidTemplate,
+  mermaidSvgFromRange,
+} from './mermaid/mermaidCommands';
+export { insertMarkdownTable } from './table/tableCommands';
+export {
+  runTableStructureOp,
+  type TableStructureOp,
+} from './table/runTableStructureOp';
+
 export function createEditorCapabilityCommands(
   view: EditorView,
   options: {

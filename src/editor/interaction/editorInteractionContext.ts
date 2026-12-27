@@ -573,7 +573,13 @@ export type EditorContextTarget =
   | { from: number; kind: 'codeBlock'; to: number }
   | { from: number; kind: 'mermaid'; to: number }
   | { from: number; kind: 'selection'; to: number }
-  | { from: number; kind: 'table'; to: number }
+  | {
+      col?: number;
+      from: number;
+      kind: 'table';
+      row?: number;
+      to: number;
+    }
   | { from: number; kind: 'image'; src: string; to: number };
 
 export function deriveTableInteractionAtPosition(
@@ -588,7 +594,12 @@ export function deriveTableInteractionAtPosition(
       'Table',
     );
     if (table && table.from <= clamped && clamped <= table.to) {
-      return { from: table.from, kind: 'table', to: table.to };
+      return {
+        ...tableCellCoordinates(state, table.from, table.to, clamped),
+        from: table.from,
+        kind: 'table',
+        to: table.to,
+      };
     }
   }
 
@@ -651,6 +662,32 @@ function isMermaidFencedCode(
   const info = state.doc.sliceString(codeInfo.from, codeInfo.to).trim();
   const language = info.split(/\s+/)[0]?.toLowerCase() ?? '';
   return language === 'mermaid';
+}
+
+function tableCellCoordinates(
+  state: EditorState,
+  from: number,
+  to: number,
+  position: number,
+): { col: number; row: number } {
+  const startLine = state.doc.lineAt(from).number;
+  const line = state.doc.lineAt(Math.max(from, Math.min(position, to)));
+  const relative = line.number - startLine;
+  const row = relative <= 0 ? 0 : Math.max(1, relative - 1);
+  const cells = line.text.split('|');
+  let col = 0;
+  let offset = line.from;
+  for (let index = 0; index < cells.length; index += 1) {
+    const cell = cells[index] ?? '';
+    const next = offset + cell.length;
+    if (position <= next || index === cells.length - 1) {
+      col = Math.max(0, index - (line.text.trimStart().startsWith('|') ? 1 : 0));
+      break;
+    }
+    offset = next + 1;
+  }
+
+  return { col, row };
 }
 
 function findAncestorNamed(

@@ -50,6 +50,13 @@ async function openNewDocument(page: Page): Promise<void> {
   await openBlankDocument(page);
 }
 
+async function confirmDefaultTableInsert(page: Page): Promise<void> {
+  const dialog = page.getByRole('dialog', { name: '插入表格' });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeHidden();
+}
+
 test('executes menu state, recent-file, and About workflows end to end', async ({
   page,
 }) => {
@@ -210,7 +217,8 @@ test('executes every Paragraph menu command against the real editor', async ({
 
   await replaceEditorText(page, editor, 'before');
   await runNestedMenuAction(page, '段落', ['插入'], '表格');
-  await expect(editor).toContainText('| - | - |');
+  await confirmDefaultTableInsert(page);
+  await expect(editor).toContainText('| - | - | - |');
 
   await replaceEditorText(page, editor, 'Before');
   await runNestedMenuAction(page, '段落', ['插入'], '分割线');
@@ -280,7 +288,8 @@ test('executes every Markdown shortcut advertised by the menu', async ({
 
   await replaceEditorText(page, editor, 'before');
   await editor.press('Control+T');
-  await expect(editor).toContainText('| - | - |');
+  await confirmDefaultTableInsert(page);
+  await expect(editor).toContainText('| - | - | - |');
 
   await replaceEditorText(page, editor, '');
   await editor.press('Control+Shift+I');
@@ -345,11 +354,13 @@ test('routes shared editor and migration shortcuts to real editor commands', asy
 
   await replaceEditorText(page, editor, 'before');
   await page.keyboard.press('Control+T');
-  await expect(editor).toContainText('| - | - |');
+  await confirmDefaultTableInsert(page);
+  await expect(editor).toContainText('| - | - | - |');
 
   await replaceEditorText(page, editor, 'legacy');
   await page.keyboard.press('Control+Alt+T');
-  await expect(editor).toContainText('| - | - |');
+  await confirmDefaultTableInsert(page);
+  await expect(editor).toContainText('| - | - | - |');
 
   await replaceEditorText(page, editor, 'image');
   await page.keyboard.press('Control+Shift+I');

@@ -849,8 +849,8 @@ test('block media widgets do not invent vertical chrome or inner scrolling', asy
     mermaidSvg: {
       overflowX: 'visible',
       overflowY: 'visible',
-      paddingBottom: '0px',
-      paddingTop: '0px',
+      paddingBottom: '20px',
+      paddingTop: '20px',
     },
   });
 });

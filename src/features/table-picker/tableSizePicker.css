@@ -1,0 +1,64 @@
+.lm-table-size-picker {
+  position: fixed;
+  z-index: 90;
+  top: 72px;
+  left: 50%;
+  width: min(320px, calc(100vw - 32px));
+  transform: translateX(-50%);
+  border: 1px solid var(--lm-color-border);
+  border-radius: var(--lm-radius-2);
+  background: var(--lm-color-surface);
+  box-shadow: 0 18px 60px rgb(0 0 0 / 24%);
+  padding: 16px;
+}
+
+.lm-table-size-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 22px);
+  gap: 4px;
+  margin: 12px 0 8px;
+}
+
+.lm-table-size-picker-cell {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--lm-color-border-subtle);
+  border-radius: 3px;
+  background: var(--lm-color-surface);
+  cursor: pointer;
+}
+
+.lm-table-size-picker-cell.is-active {
+  border-color: var(--lm-color-accent);
+  background: var(--lm-color-accent-soft);
+}
+
+.lm-table-size-picker-size {
+  margin: 0 0 12px;
+  color: var(--lm-color-text-muted);
+  font-size: 12px;
+}
+
+.lm-table-size-picker-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.lm-table-size-picker-fields label {
+  display: grid;
+  gap: 4px;
+  color: var(--lm-color-text-muted);
+  font-size: 12px;
+}
+
+.lm-table-size-picker-fields input {
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--lm-color-border-subtle);
+  border-radius: var(--lm-radius-1);
+  background: var(--lm-color-surface);
+  color: var(--lm-color-text);
+}

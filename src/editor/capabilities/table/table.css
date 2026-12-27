@@ -22,7 +22,8 @@
 .cm-content .tbl-table-widget .tbl-table {
   width: 100%;
   table-layout: fixed;
-  border-radius: var(--lm-radius-1);
+  overflow: hidden;
+  border-radius: var(--lm-radius-2);
   box-shadow: 0 0 0 1px var(--lm-color-border-subtle);
 }
 
@@ -32,8 +33,18 @@
 }
 
 .cm-content .tbl-table-widget .tbl-header-cell {
+  background: color-mix(in srgb, var(--lm-color-accent-soft) 70%, var(--lm-color-surface-muted));
   color: var(--lm-color-text-soft);
-  font-weight: 680;
+  font-weight: 620;
+  border-bottom: 1px solid var(--lm-color-border-subtle);
+}
+
+.cm-content .tbl-table-widget .tbl-table-row:nth-child(even) .tbl-cell {
+  background: color-mix(in srgb, var(--lm-color-surface-muted) 55%, transparent);
+}
+
+.cm-content .tbl-table-widget .tbl-table-row:hover .tbl-cell {
+  background: color-mix(in srgb, var(--lm-color-accent-soft) 45%, transparent);
 }
 
 /*
@@ -44,7 +55,7 @@
 .cm-content .tbl-table-widget .tbl-cell-view,
 .cm-content .tbl-table-widget .tbl-cell-editor .cm-content {
   box-sizing: border-box;
-  padding: 7px 10px;
+  padding: 8px 12px;
 }
 
 .cm-content .tbl-table-widget .tbl-cell-editor .cm-line {
@@ -184,6 +195,31 @@
   color: var(--lm-color-text-muted);
 }
 
+.cm-content .tbl-handle[data-type='table'] {
+  opacity: 0.72;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--lm-color-surface) 82%, transparent);
+}
+
+.cm-content .tbl-handle[data-type='table']::after {
+  content: '+';
+  font: 600 12px / 1 var(--lm-font-sans);
+}
+
+.cm-content .tbl-table-widget:hover .tbl-handle[data-type='table'],
+.cm-content .tbl-table-widget:focus-within .tbl-handle[data-type='table'] {
+  opacity: 1;
+}
+
+.cm-content .tbl-handle[data-type='header'] {
+  opacity: 0.55;
+  background: color-mix(in srgb, var(--lm-color-accent) 18%, transparent);
+}
+
+.cm-content .tbl-table-widget:hover .tbl-handle[data-type='header'] {
+  opacity: 0.9;
+}
+
 .cm-content .tbl-handle:hover,
 .cm-content .tbl-handle[data-active='true'],
 .cm-content .tbl-handle[data-hover='true'] {
@@ -202,6 +238,56 @@
 
 .cm-content .tbl-menu-item-icon {
   opacity: 0.84;
+}
+
+.cm-tooltip .lm-table-floating-bar,
+.lm-table-floating-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--lm-color-border-subtle);
+  border-radius: var(--lm-radius-2);
+  background: color-mix(in srgb, var(--lm-color-surface) 94%, transparent);
+  box-shadow: var(--lm-shadow-shell);
+}
+
+.lm-table-floating-bar-separator {
+  width: 1px;
+  height: 16px;
+  margin: 0 3px;
+  background: var(--lm-color-border-subtle);
+}
+
+.lm-table-floating-bar-button {
+  display: inline-flex;
+  width: 26px;
+  height: 26px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--lm-radius-1);
+  background: transparent;
+  color: var(--lm-color-text-muted);
+  cursor: pointer;
+}
+
+.lm-table-floating-bar-button:hover,
+.lm-table-floating-bar-button:focus-visible,
+.lm-table-floating-bar-button[data-active='true'] {
+  background: var(--lm-color-surface-muted);
+  color: var(--lm-color-text);
+  outline: none;
+}
+
+.lm-table-floating-bar-button[data-active='true'] {
+  color: var(--lm-color-accent-strong);
+}
+
+.lm-table-floating-bar-button:disabled {
+  cursor: default;
+  opacity: 0.38;
 }
 
 .cm-content .tbl-menu-tooltip {

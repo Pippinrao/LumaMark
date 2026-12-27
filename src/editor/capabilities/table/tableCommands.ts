@@ -8,12 +8,15 @@ type MarkdownTableBlock = {
   to: number;
 };
 
-export function insertMarkdownTable(view: EditorView): boolean {
+export function insertMarkdownTable(
+  view: EditorView,
+  size?: { cols: number; rows: number },
+): boolean {
   if (view.state.readOnly) {
     return false;
   }
 
-  return insertEmptyMarkdownTable()(view);
+  return insertEmptyMarkdownTable(size ? { size } : undefined)(view);
 }
 
 export async function copyCurrentMarkdownTable(
@@ -63,7 +66,7 @@ export function createTableCommands(
 ): {
   copyTable(range?: EditorInteractionRange): Promise<boolean>;
   deleteTable(range?: EditorInteractionRange): boolean;
-  insertTable(): boolean;
+  insertTable(size?: { cols: number; rows: number }): boolean;
 } {
   return {
     copyTable: (range) =>
@@ -73,7 +76,7 @@ export function createTableCommands(
         writeClipboardText ?? null,
       ),
     deleteTable: (range) => deleteCurrentMarkdownTable(view, range),
-    insertTable: () => insertMarkdownTable(view),
+    insertTable: (size) => insertMarkdownTable(view, size),
   };
 }
 

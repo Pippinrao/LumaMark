@@ -10,11 +10,16 @@ import {
 } from '../../editor/commands/editorCommandPort';
 import type { MarkdownFormatCommand } from '../../editor/commands/markdownFormatCommands';
 import type { EditorApi } from '../../editor/core/editorApi';
+import { setEditorClipboardWriter } from '../../editor/core/editorClipboard';
 import type { EditorDisplayMode } from '../../editor/core/editorDisplayMode';
 import type { EditorInteractionRange } from '../../editor/interaction';
 import { useSettingsStore } from '../../features/settings/settingsStore';
 import { resolveClipboardTextPort } from '../../services/clipboard/clipboardTextClient';
 import { useAppStore } from '../stores/appStore';
+import {
+  unavailableEditorEditState,
+  useAppEditorCapabilityCommands,
+} from './useAppEditorCapabilityCommands';
 import { useAppEditorImageInput } from './useAppEditorImageInput';
 
 export function useAppEditorCommands() {
@@ -24,6 +29,7 @@ export function useAppEditorCommands() {
   const pendingFocusRef = useRef(false);
   const initializedEditorInstancesRef = useRef(new WeakSet<EditorApi>());
   const imageInput = useAppEditorImageInput(commandPortRef, documentPortRef);
+  const capabilityCommands = useAppEditorCapabilityCommands(commandPortRef);
   const [editorDisplayMode, setEditorDisplayMode] =
     useState<EditorDisplayMode>('livePreview');
   const editorDisplayModeRef = useRef<EditorDisplayMode>('livePreview');
@@ -44,6 +50,13 @@ export function useAppEditorCommands() {
     commandPortRef.current = createEditorCommandPort(editor, {
       onClipboardError: reportClipboardError,
       resolveClipboard: resolveClipboardTextPort,
+    });
+    setEditorClipboardWriter(async (text) => {
+      const clipboard = resolveClipboardTextPort();
+      if (typeof clipboard?.writeText !== 'function') {
+        throw new Error('The text clipboard is unavailable.');
+      }
+      await clipboard.writeText(text);
     });
     if (!initializedEditorInstancesRef.current.has(editor)) {
       initializedEditorInstancesRef.current.add(editor);
@@ -184,6 +197,7 @@ export function useAppEditorCommands() {
     editorDisplayMode,
     focusEditor,
     getEditState,
+    ...capabilityCommands,
     ...imageInput,
     onEditorReady,
     openSearch,
@@ -198,18 +212,3 @@ export function useAppEditorCommands() {
     undo,
   };
 }
-
-const unavailableEditorEditState: EditorEditState = {
-  canFormat: false,
-  canInsert: false,
-  canRedo: false,
-  canUndo: false,
-  clipboardReadAvailable: false,
-  clipboardWriteAvailable: false,
-  composing: false,
-  eligibleFindSelection: false,
-  readOnly: true,
-  selectionCount: 1,
-  selectionEmpty: true,
-  selectionLength: 0,
-};

@@ -53,6 +53,7 @@ describe('useAppCommandHandlers availability guard', () => {
       openFile: vi.fn(),
       openSearch,
       openSettings: vi.fn(),
+      openTableSizePicker: vi.fn(),
       openWorkspace: vi.fn(),
       packageView: false,
       paste,

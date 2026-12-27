@@ -23,7 +23,10 @@ import type { CommandError } from '../../services/tauri/invokeCommand';
 import { useAppStore } from '../stores/appStore';
 
 type UseFileTreeContextMenuOptions = {
+  focusEditor?: () => void;
   markOpenDocumentRemoved: (path: string) => void;
+  openCreatedFile?: (path: string) => Promise<unknown>;
+  requestUnsavedAction?: (action: () => void) => void;
   retargetOpenDocument: RetargetOpenDocument;
   workspace: WorkspaceWorkflow;
 };
@@ -39,7 +42,10 @@ export type FileTreeContextPayloadHandlers = Pick<
 >;
 
 export function useFileTreeContextMenu({
+  focusEditor,
   markOpenDocumentRemoved,
+  openCreatedFile,
+  requestUnsavedAction,
   retargetOpenDocument,
   workspace,
 }: UseFileTreeContextMenuOptions) {
@@ -49,6 +55,7 @@ export function useFileTreeContextMenu({
   const [mutationBusy, setMutationBusy] = useState(false);
   const mutationInFlightRef = useRef(false);
   const returnFocusPathRef = useRef<string | null>(null);
+  const focusEditorAfterCreateRef = useRef(false);
 
   const reportError = useCallback(
     (code: string, messageKey: string) => {
@@ -185,19 +192,43 @@ export function useFileTreeContextMenu({
 
       try {
         if (request.mode === 'createFile') {
-          const result = await workspace.createFile(
-            request.parentPath,
-            trimmedName!,
-          );
-          if (!result.ok) {
-            reportError(result.error.code, workspaceErrorKey(result.error.code));
+          const parentPath = request.parentPath;
+          const fileName = trimmedName!;
+          const createAndOpen = async () => {
+            const result = await workspace.createFile(parentPath, fileName);
+            if (!result.ok) {
+              reportError(
+                result.error.code,
+                workspaceErrorKey(result.error.code),
+              );
+              return false;
+            }
+            const openFile = openCreatedFile ?? workspace.openFile;
+            await openFile(result.data.path);
+            // Opening the new file owns focus; closing the dialog must not steal it
+            // back from the editor by focusing a newly-created tree row.
+            returnFocusPathRef.current = null;
+            focusEditorAfterCreateRef.current = true;
+            return true;
+          };
+
+          if (
+            useAppStore.getState().dirty &&
+            requestUnsavedAction
+          ) {
+            returnFocusPathRef.current = null;
+            succeeded = true;
+            requestUnsavedAction(() => {
+              void createAndOpen().then((opened) => {
+                if (opened) {
+                  focusEditor?.();
+                }
+              });
+            });
             return;
           }
-          await workspace.openFile(result.data.path);
-          succeeded = true;
-          // Opening the new file owns focus; closing the dialog must not steal it
-          // back from the editor by focusing a newly-created tree row.
-          returnFocusPathRef.current = null;
+
+          succeeded = await createAndOpen();
           return;
         }
 
@@ -363,15 +394,24 @@ export function useFileTreeContextMenu({
       }
     },
     [
+      focusEditor,
       markOpenDocumentRemoved,
       mutationRequest,
+      openCreatedFile,
       reportError,
+      requestUnsavedAction,
       retargetOpenDocument,
       workspace,
     ],
   );
 
   const returnMutationFocus = useCallback(() => {
+    if (focusEditorAfterCreateRef.current) {
+      focusEditorAfterCreateRef.current = false;
+      focusEditor?.();
+      return;
+    }
+
     const path = returnFocusPathRef.current;
     if (!path || typeof document === 'undefined') {
       return;
@@ -381,7 +421,7 @@ export function useFileTreeContextMenu({
       document.querySelectorAll<HTMLElement>('[data-file-tree-path]'),
     ).find((element) => element.dataset.fileTreePath === path);
     target?.focus({ preventScroll: true });
-  }, []);
+  }, [focusEditor]);
 
   const getContextMenuNodes = useCallback(
     (target: FileTreeContextTarget): CommandMenuNode[] =>

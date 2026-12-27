@@ -1,3 +1,4 @@
+import { i18n } from '../../shared/i18n';
 import { createMathDocumentWorker } from '../../editor/capabilities/math/createMathDocumentWorker';
 import type {
   MathDocumentWorkerResponse,
@@ -34,10 +35,10 @@ export async function renderMathFormulas(
           resolve(event.data);
         };
         worker.onerror = (event) => {
-          reject(new Error(event.message || 'Math worker failed.'));
+          reject(new Error(event.message || i18n.t('math.workerFailed')));
         };
         worker.onmessageerror = () => {
-          reject(new Error('Math worker message could not be decoded.'));
+          reject(new Error(i18n.t('math.workerInvalidMessage')));
         };
         worker.postMessage({
           request: {
@@ -160,7 +161,7 @@ function arrayBufferToBase64(buffer: ArrayBuffer): string {
 function withTimeout<T>(work: Promise<T>, timeoutMs: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(
-      () => reject(new Error('Math rendering timed out.')),
+      () => reject(new Error(i18n.t('math.renderTimeout'))),
       timeoutMs,
     );
     work.then(

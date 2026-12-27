@@ -63,12 +63,6 @@ export function useGlobalCommandShortcuts(handlers: GlobalShortcutHandlers) {
         return;
       }
 
-      if (editorCommandTarget && matchesShortcut(event, 'v')) {
-        event.preventDefault();
-        currentHandlers.paste();
-        return;
-      }
-
       if (editorCommandTarget && matchesShortcut(event, 'a')) {
         event.preventDefault();
         currentHandlers.selectAll();

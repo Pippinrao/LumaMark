@@ -301,6 +301,7 @@ export function createFileActions({
       state.setCurrentFile(null);
       state.setDirty(false);
       state.setLastFileError(null);
+      state.setPackageSession?.(null);
       editor.focus();
     },
     loadUnsavedSnapshot(text: string) {

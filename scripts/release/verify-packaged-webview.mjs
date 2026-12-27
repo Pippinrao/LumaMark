@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from '@playwright/test';
 import {
-  createPackagedWebviewEnvironment,
+  createAcceptanceSettingsEnvironment,
   removePackagedWebviewTempDirectory,
   reserveDebugPort,
 } from './packagedWebviewHarness.mjs';
@@ -63,14 +63,14 @@ try {
   );
   const port = await reserveDebugPort(requestedPort);
   tempDirectory = await mkdtemp(
-    join(tmpdir(), 'lumamark-packaged-webview-'),
+    join(tmpdir(), 'lumamark-menu-context-os-packaged-webview-'),
   );
   const documentPath = join(tempDirectory, fileName);
   await writeFile(documentPath, initialMarkdown, 'utf8');
 
   app = spawn(executablePath, [documentPath], {
     cwd: tempDirectory,
-    env: createPackagedWebviewEnvironment({
+    env: await createAcceptanceSettingsEnvironment({
       baseEnvironment: process.env,
       debugPort: port,
       tempDirectory,
@@ -143,13 +143,14 @@ try {
   });
   await expectEditorAppearance(page, {
     fontScale: '1',
-    pageWidth: '810px',
+    pageWidth: '100%',
   });
   await page.getByRole('menuitem', { name: /File|文件/ }).click();
   await page.getByRole('menuitem', { name: /Settings|设置/ }).click();
-  const pageWidthGroup = page.getByRole('group', { name: /Page width|页面宽度/ });
+  await page.getByRole('tab', { name: /Appearance|外观/ }).click();
+  const pageWidthGroup = page.getByRole('radiogroup', { name: /Page width|页面宽度/ });
   const appearanceLayoutDurationMs = await pageWidthGroup
-    .getByRole('button', { name: /Wide|宽/, exact: true })
+    .getByRole('radio', { name: /Wide|宽/, exact: true })
     .evaluate(async (button) => {
       const startedAt = performance.now();
       button.click();
@@ -185,6 +186,15 @@ try {
     pageWidth: '1040px',
   });
   await page.reload({ waitUntil: 'domcontentloaded' });
+  const startScreen = page.getByRole('main', { name: /Start|开始/ });
+  await startScreen.waitFor({ state: 'visible', timeout: 10_000 });
+  await startScreen
+    .getByRole('button', { name: new RegExp(fileName) })
+    .click();
+  await page.locator('.lm-editor-title', { hasText: fileName }).waitFor({
+    state: 'visible',
+    timeout: 10_000,
+  });
   await page.locator('.cm-content').waitFor({
     state: 'visible',
     timeout: 10_000,
@@ -193,9 +203,10 @@ try {
     fontScale: '1',
     pageWidth: '1040px',
   });
+  await page.getByRole('tab', { name: /Files|文件/ }).click();
   await page
-    .getByTestId('single-file-sidebar')
-    .getByText(fileName, { exact: true })
+    .getByRole('region', { name: /Recent Files|最近文件/ })
+    .getByRole('button', { name: new RegExp(fileName) })
     .waitFor({ state: 'visible', timeout: 10_000 });
   await page.getByRole('menuitem', { name: /File|文件/, exact: true }).click();
   await page
@@ -283,6 +294,11 @@ try {
   });
   await page.keyboard.press('Control+/');
   await page.locator('.lm-editor-source-mode').waitFor({
+    state: 'visible',
+    timeout: 5_000,
+  });
+  await page.keyboard.press('Control+/');
+  await page.locator('.lm-editor-reading-mode').waitFor({
     state: 'visible',
     timeout: 5_000,
   });

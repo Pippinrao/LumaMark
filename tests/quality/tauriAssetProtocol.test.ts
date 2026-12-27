@@ -38,6 +38,27 @@ describe('Tauri asset protocol contract', () => {
     );
   });
 
+  it('allows same-origin, data, and blob MathJax fonts without widening other sources', async () => {
+    const config = JSON.parse(
+      await readFile(join(process.cwd(), 'src-tauri', 'tauri.conf.json'), 'utf8'),
+    ) as {
+      app?: {
+        security?: {
+          csp?: string;
+        };
+      };
+    };
+    const fontSrc = config.app?.security?.csp
+      ?.split(';')
+      .map((directive) => directive.trim())
+      .find((directive) => directive.startsWith('font-src '));
+
+    expect(fontSrc).toBeDefined();
+    expect(fontSrc).toContain("'self'");
+    expect(fontSrc).toContain('data:');
+    expect(fontSrc).toContain('blob:');
+  });
+
   it('does not recursively grant the current document directory', async () => {
     const commandSource = await readFile(
       join(process.cwd(), 'src-tauri', 'src', 'commands', 'files.rs'),

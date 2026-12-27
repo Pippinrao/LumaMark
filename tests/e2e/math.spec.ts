@@ -800,3 +800,69 @@ test('keeps rare glyph and mhchem rendering available offline with same-origin a
   expect(requests.slice(requestsBeforeOfflineEdit)).toEqual([]);
   diagnostics.assertClean();
 });
+
+test('renders a trailing formula in a long opened document without editing', async ({
+  page,
+}) => {
+  const diagnostics = monitorBrowser(page);
+  const documentPath = 'E:/lumamark-fixtures/math-long-trailing.md';
+  const filler = Array.from(
+    { length: 8_000 },
+    (_, index) => `long math filler ${index + 1} keeps the parser busy.`,
+  ).join('\n');
+  const source = `${filler}\n\n$E=mc^2$\n\n$$\n\\int_0^1 x^2\\,dx\n$$\n`;
+
+  await page.addInitScript(
+    ({ path, text }) => {
+      const files: Record<string, string> = { [path]: text };
+      const byteLength = (value: string) =>
+        new TextEncoder().encode(value).length;
+      window.__LUMAMARK_E2E_STATE__ = { files, lastWrite: null };
+      window.__LUMAMARK_E2E_FILE_COMMANDS__ = {
+        readText: async (requestedPath) => ({
+          ok: true,
+          data: {
+            byteLength: byteLength(files[requestedPath] ?? ''),
+            path: requestedPath,
+            text: files[requestedPath] ?? '',
+          },
+        }),
+        showOpenDialog: async () => ({ ok: true, data: path }),
+        showSaveDialog: async () => ({ ok: true, data: path }),
+        writeText: async (requestedPath, nextText) => {
+          files[requestedPath] = nextText;
+          return {
+            ok: true,
+            data: { byteLength: byteLength(nextText), path: requestedPath },
+          };
+        },
+      };
+    },
+    { path: documentPath, text: source },
+  );
+
+  await openNewDocument(page);
+  await runFileMenuAction(page, 'open');
+  await expect(page.getByRole('status')).toHaveText(/^(?:Opened|已打开)$/);
+  const editor = page.locator('.cm-content').first();
+  await expect(editor).toBeVisible();
+  await installRootEditorViewTestBridge(editor);
+
+  await editor.evaluate((content) => {
+    const view = (content as RootEditorContentTestBridge)
+      .resolveRootEditorViewForTest();
+    view.scrollDOM.scrollTop = view.scrollDOM.scrollHeight;
+  });
+
+  await expect(page.getByRole('math', { name: 'E=mc^2' })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(
+    page.getByRole('math', { name: '\\int_0^1 x^2\\,dx' }),
+  ).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('mjx-container')).toHaveCount(2);
+  await expect
+    .poll(async () => (await readEditorState(page)).source)
+    .toBe(source);
+  diagnostics.assertClean();
+});

@@ -130,6 +130,24 @@ describe('useStartupExperience', () => {
     expect(useStartupStore.getState().lastSession).toBeNull();
   });
 
+  it('re-focuses the editor after the start screen hides following a new document', async () => {
+    const options = {
+      ...createOptions(),
+      focusEditor: vi.fn(),
+    };
+    options.fileWorkflow.createNewDocument.mockResolvedValue(true);
+    const { result } = renderHook(() => useStartupExperience(options));
+
+    await act(async () => {
+      await result.current.newDocument();
+    });
+
+    expect(result.current.visible).toBe(false);
+    await waitFor(() => {
+      expect(options.focusEditor).toHaveBeenCalled();
+    });
+  });
+
   it('waits for recovery resolution before restoring the last session', async () => {
     useStartupStore.setState({
       lastSession: { kind: 'file', path: 'E:/notes/last.md' },

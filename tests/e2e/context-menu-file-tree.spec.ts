@@ -34,7 +34,7 @@ async function installWorkspaceMocks(page: Page): Promise<void> {
         const list = children.get(parentPath) ?? [];
         list.push(entry);
         children.set(parentPath, list);
-        files.set(path, `# ${name}\n`);
+        files.set(path, '');
         return { ok: true, data: entry };
       },
       deleteEntry: async ({ path }) => {
@@ -157,7 +157,92 @@ test('creates a markdown file from the file-tree context menu and opens it', asy
     'file-tree-row-E:/lumamark-e2e-workspace/created.md',
   );
   await expect(treeRow).toBeVisible();
-  await expect(page.locator('.cm-content')).toContainText('# created.md');
+  await expect(page.locator('.cm-content')).toBeFocused();
+  await expect(page.locator('.cm-content')).toHaveText('');
+});
+
+test('types and pastes into a newly created empty file without clicking the editor', async ({
+  context,
+  page,
+}) => {
+  await installWorkspaceMocks(page);
+  await openWorkspaceFromStartScreen(page);
+
+  await page.getByTestId('file-tree-workspace-root').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: /^(?:New File|新建文件)$/ }).click();
+  const dialog = page.getByRole('dialog', {
+    name: /^(?:Create file|新建文件)$/,
+  });
+  await dialog.getByRole('textbox', { name: /^(?:File name|文件名)$/ }).fill('typed.md');
+  await dialog.getByRole('button', { name: /^(?:Create|创建)$/ }).click();
+
+  const editor = page.locator('.cm-content');
+  await expect(editor).toBeFocused();
+  await page.keyboard.type('typed-without-click');
+  await expect(editor).toContainText('typed-without-click');
+
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.evaluate(async () => navigator.clipboard.writeText(' pasted-without-click'));
+  await page.keyboard.press('Control+V');
+  await expect(editor).toContainText('typed-without-click pasted-without-click');
+});
+
+test('prompts before replacing a dirty buffer with a file-tree new file', async ({
+  page,
+}) => {
+  await installWorkspaceMocks(page);
+  await openWorkspaceFromStartScreen(page);
+
+  await page.getByTestId('file-tree-workspace-root').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: /^(?:New File|新建文件)$/ }).click();
+  const firstDialog = page.getByRole('dialog', {
+    name: /^(?:Create file|新建文件)$/,
+  });
+  await firstDialog.getByRole('textbox', { name: /^(?:File name|文件名)$/ }).fill('draft.md');
+  await firstDialog.getByRole('button', { name: /^(?:Create|创建)$/ }).click();
+
+  const editor = page.locator('.cm-content');
+  await expect(editor).toBeFocused();
+  await page.keyboard.type('dirty-buffer');
+  await expect(editor).toContainText('dirty-buffer');
+
+  await page.getByTestId('file-tree-workspace-root').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: /^(?:New File|新建文件)$/ }).click();
+  const secondDialog = page.getByRole('dialog', {
+    name: /^(?:Create file|新建文件)$/,
+  });
+  await secondDialog.getByRole('textbox', { name: /^(?:File name|文件名)$/ }).fill('next.md');
+  await secondDialog.getByRole('button', { name: /^(?:Create|创建)$/ }).click();
+
+  const discardDialog = page.getByRole('dialog', {
+    name: /Discard unsaved changes\?|放弃未保存的修改？/,
+  });
+  await expect(discardDialog).toBeVisible();
+  await discardDialog.getByRole('button', { name: /^(?:Cancel|取消)$/ }).click();
+  await expect(editor).toContainText('dirty-buffer');
+  await expect(
+    page.getByTestId('file-tree-row-E:/lumamark-e2e-workspace/next.md'),
+  ).toHaveCount(0);
+
+  await page.getByTestId('file-tree-workspace-root').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: /^(?:New File|新建文件)$/ }).click();
+  const thirdDialog = page.getByRole('dialog', {
+    name: /^(?:Create file|新建文件)$/,
+  });
+  await thirdDialog.getByRole('textbox', { name: /^(?:File name|文件名)$/ }).fill('next.md');
+  await thirdDialog.getByRole('button', { name: /^(?:Create|创建)$/ }).click();
+  await expect(discardDialog).toBeVisible();
+  await discardDialog
+    .getByRole('button', { name: /Discard changes|放弃修改/ })
+    .click();
+
+  await expect(
+    page.getByTestId('file-tree-row-E:/lumamark-e2e-workspace/next.md'),
+  ).toBeVisible();
+  await expect(editor).toBeFocused();
+  await expect(editor).not.toContainText('dirty-buffer');
+  await page.keyboard.type('opened-new-file');
+  await expect(editor).toContainText('opened-new-file');
 });
 
 test('does not open a root menu on sidebar controls and supports keyboard context menus', async ({

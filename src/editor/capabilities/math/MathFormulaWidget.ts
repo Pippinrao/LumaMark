@@ -95,7 +95,7 @@ export class MathFormulaWidget extends WidgetType {
       const error = document.createElement(this.options.display ? 'div' : 'span');
       error.className = 'lm-math-render-error';
       error.setAttribute('role', 'status');
-      error.textContent = this.options.error;
+      error.textContent = localizeMathError(this.options.error);
       root.appendChild(error);
     }
 
@@ -152,9 +152,13 @@ export class MathFormulaErrorWidget extends WidgetType {
     const error = document.createElement(this.display ? 'div' : 'span');
     error.className = 'lm-math-render-error lm-math-source-error';
     error.setAttribute('role', 'status');
-    error.textContent = this.error;
+    error.textContent = localizeMathError(this.error);
     return error;
   }
+}
+
+function localizeMathError(error: string): string {
+  return i18n.exists(error) ? i18n.t(error) : error;
 }
 
 function safeMathJaxContainer(chtml: string): Element | null {

@@ -108,6 +108,7 @@ describe('packaged WebView release harness', () => {
       'verify-packaged-argv-open.mjs',
       'verify-packaged-menu-cold-start.mjs',
       'verify-packaged-table-caret.mjs',
+      'verify-packaged-webview.mjs',
       'verify-installed-media-caret-os.mjs',
       'verify-installed-reading-mode-os.mjs',
       'verify-installed-math-caret-os.mjs',
@@ -123,6 +124,34 @@ describe('packaged WebView release harness', () => {
       expect(source).toContain('createAcceptanceSettingsEnvironment');
       expect(source).toContain('lumamark-menu-context-os-');
     }
+  });
+
+  it('asserts the fluid default page width in packaged WebView smoke', async () => {
+    const source = await readFile(
+      join(
+        process.cwd(),
+        'scripts',
+        'release',
+        'verify-packaged-webview.mjs',
+      ),
+      'utf8',
+    );
+
+    expect(source).toContain("pageWidth: '100%'");
+    expect(source).not.toContain("pageWidth: '810px'");
+    expect(source).toContain("pageWidth: '1040px'");
+    expect(source).toContain("getByRole('tab', { name: /Appearance|外观/ })");
+    expect(source).toContain("getByRole('radiogroup', { name: /Page width|页面宽度/ })");
+    expect(source).toContain("getByRole('radio', { name: /Wide|宽/, exact: true })");
+    expect(source).not.toContain("getByRole('group', { name: /Page width|页面宽度/ })");
+    expect(source).not.toContain("getByRole('button', { name: /Wide|宽/, exact: true })");
+    expect(source).toContain("getByRole('tab', { name: /Files|文件/ })");
+    expect(source).toContain("getByRole('region', { name: /Recent Files|最近文件/ })");
+    expect(source).not.toContain("getByTestId('single-file-sidebar')");
+    expect(source).toContain("getByRole('main', { name: /Start|开始/ })");
+    expect(source).toContain('.lm-editor-title');
+    expect(source).toContain('.lm-editor-reading-mode');
+    expect(source.match(/Control\+\//g)?.length).toBe(3);
   });
 
   it('opens a canonical table fixture in packaged table-caret acceptance', async () => {

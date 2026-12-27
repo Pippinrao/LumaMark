@@ -130,6 +130,11 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 1420,
     strictPort: true,
+    watch: {
+      // E2E visual reports write HTML under artifacts/; Playwright also writes
+      // test-results/. Watching those files reloads the app mid-suite.
+      ignored: ['**/artifacts/**', '**/test-results/**'],
+    },
   },
   envPrefix: ['VITE_', 'TAURI_'],
   worker: {

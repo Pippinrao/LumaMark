@@ -179,7 +179,6 @@ describe('useGlobalCommandShortcuts', () => {
   it.each([
     ['x', false, false, 'cut'],
     ['c', false, false, 'copy'],
-    ['v', false, false, 'paste'],
     ['a', false, false, 'selectAll'],
     ['i', true, false, 'image'],
     ['k', true, false, 'codeBlock'],
@@ -216,6 +215,33 @@ describe('useGlobalCommandShortcuts', () => {
       editor.remove();
     },
   );
+
+  it('does not swallow Ctrl+V so native paste can deliver images and text', () => {
+    Object.defineProperty(window.navigator, 'userAgent', {
+      configurable: true,
+      value: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+    });
+    const handlers = createHandlers();
+    const editor = document.createElement('div');
+    editor.className = 'cm-content';
+    document.body.append(editor);
+
+    try {
+      render(<ShortcutHarness handlers={handlers} />);
+      const event = new KeyboardEvent('keydown', {
+        bubbles: true,
+        cancelable: true,
+        ctrlKey: true,
+        key: 'v',
+      });
+      editor.dispatchEvent(event);
+
+      expect(event.defaultPrevented).toBe(false);
+      expect(handlers.paste).not.toHaveBeenCalled();
+    } finally {
+      editor.remove();
+    }
+  });
 
   it('uses the physical letter key for Cmd+Option+C on macOS', () => {
     Object.defineProperty(window.navigator, 'userAgent', {

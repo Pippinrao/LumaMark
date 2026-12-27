@@ -8029,4 +8029,60 @@ describe('useFileWorkflow', () => {
 
     expect(onDocumentBecameSafe).toHaveBeenCalledTimes(1);
   });
+
+  it('waits for the editor before creating a new document', async () => {
+    const editorRef: RefObject<TestEditorDocumentPort | null> = {
+      current: null,
+    };
+    const loadText = vi.fn();
+    const state = createState();
+    const workflowRef: { current: FileWorkflow | null } = { current: null };
+    const view = render(
+      <WorkflowHarness
+        editorReady={false}
+        editorRef={editorRef}
+        onWorkflow={(value) => {
+          workflowRef.current = value;
+        }}
+        recentFiles={{ addRecentFile: vi.fn() }}
+        state={state}
+        status={{ setStatusKey: vi.fn() }}
+      />,
+    );
+
+    let settled = false;
+    const pendingCreate = workflowRef.current?.createNewDocument().then((created) => {
+      settled = true;
+      return created;
+    });
+
+    await act(async () => undefined);
+
+    expect(settled).toBe(false);
+    expect(loadText).not.toHaveBeenCalled();
+
+    editorRef.current = {
+      focus: vi.fn(),
+      getText: vi.fn(() => ''),
+      loadText,
+      markSaved: vi.fn(),
+      markUnsaved: vi.fn(),
+      setContext: vi.fn(),
+    };
+    view.rerender(
+      <WorkflowHarness
+        editorReady={true}
+        editorRef={editorRef}
+        onWorkflow={(value) => {
+          workflowRef.current = value;
+        }}
+        recentFiles={{ addRecentFile: vi.fn() }}
+        state={state}
+        status={{ setStatusKey: vi.fn() }}
+      />,
+    );
+
+    await expect(pendingCreate).resolves.toBe(true);
+    expect(loadText).toHaveBeenCalledWith('');
+  });
 });

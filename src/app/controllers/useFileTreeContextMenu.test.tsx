@@ -46,7 +46,11 @@ function createRetargetOpenDocumentMock(): RetargetOpenDocument {
 
 describe('useFileTreeContextMenu', () => {
   beforeEach(() => {
-    useAppStore.setState({ lastFileError: null });
+    useAppStore.setState({
+      currentFile: null,
+      dirty: false,
+      lastFileError: null,
+    });
     installClipboard(undefined);
   });
 
@@ -880,6 +884,137 @@ describe('useFileTreeContextMenu', () => {
 
     expect(openFile).toHaveBeenCalledWith('E:/notes/once.md');
     expect(result.current.mutationDialog.request).toBeNull();
+  });
+
+  it('focuses the editor after the create-file dialog closes, not only while it is open', async () => {
+    const focusEditor = vi.fn();
+    const createFile = vi.fn().mockResolvedValue({
+      ok: true,
+      data: {
+        kind: 'markdownFile',
+        name: 'created.md',
+        path: 'E:/notes/created.md',
+      },
+    });
+    const openFile = vi.fn().mockResolvedValue({ status: 'opened' });
+    const { result } = renderHook(() =>
+      useFileTreeContextMenu({
+        focusEditor,
+        markOpenDocumentRemoved: vi.fn(),
+        retargetOpenDocument: createRetargetOpenDocumentMock(),
+        workspace: createWorkspaceMock({ createFile, openFile }),
+      }),
+    );
+    const create = result.current
+      .getContextMenuNodes({
+        kind: 'workspaceRoot',
+        name: 'Notes',
+        path: 'E:/notes',
+      })
+      .find((node) => node.id === 'file-tree-new-file');
+
+    act(() => invokeFileTreePayload(result.current.payloadHandlers, create));
+    await act(async () => {
+      await result.current.mutationDialog.confirm('created.md');
+    });
+
+    expect(openFile).toHaveBeenCalledWith('E:/notes/created.md');
+    expect(result.current.mutationDialog.request).toBeNull();
+    expect(focusEditor).not.toHaveBeenCalled();
+
+    act(() => result.current.mutationDialog.returnFocus());
+
+    expect(focusEditor).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks to discard unsaved changes before creating a file-tree document', async () => {
+    const createFile = vi.fn().mockResolvedValue({
+      ok: true,
+      data: {
+        kind: 'markdownFile',
+        name: 'created.md',
+        path: 'E:/notes/created.md',
+      },
+    });
+    const openFile = vi.fn().mockResolvedValue({ status: 'opened' });
+    let pendingUnsavedAction: (() => void) | null = null;
+    const requestUnsavedAction = vi.fn((action: () => void) => {
+      pendingUnsavedAction = action;
+    });
+    useAppStore.getState().setDirty(true);
+
+    const { result } = renderHook(() =>
+      useFileTreeContextMenu({
+        markOpenDocumentRemoved: vi.fn(),
+        requestUnsavedAction,
+        retargetOpenDocument: createRetargetOpenDocumentMock(),
+        workspace: createWorkspaceMock({ createFile, openFile }),
+      }),
+    );
+    const create = result.current
+      .getContextMenuNodes({
+        kind: 'workspaceRoot',
+        name: 'Notes',
+        path: 'E:/notes',
+      })
+      .find((node) => node.id === 'file-tree-new-file');
+
+    act(() => invokeFileTreePayload(result.current.payloadHandlers, create));
+    await act(async () => {
+      await result.current.mutationDialog.confirm('created.md');
+    });
+
+    expect(requestUnsavedAction).toHaveBeenCalledTimes(1);
+    expect(createFile).not.toHaveBeenCalled();
+    expect(openFile).not.toHaveBeenCalled();
+    expect(useAppStore.getState().dirty).toBe(true);
+
+    await act(async () => {
+      pendingUnsavedAction?.();
+    });
+
+    expect(createFile).toHaveBeenCalledWith('E:/notes', 'created.md');
+    expect(openFile).toHaveBeenCalledWith('E:/notes/created.md');
+  });
+
+  it('keeps the dirty buffer when file-tree create is cancelled at the unsaved prompt', async () => {
+    const createFile = vi.fn();
+    const openFile = vi.fn();
+    const requestUnsavedAction = vi.fn();
+    useAppStore.getState().setCurrentFile({
+      name: 'draft.md',
+      path: 'E:/notes/draft.md',
+    });
+    useAppStore.getState().setDirty(true);
+
+    const { result } = renderHook(() =>
+      useFileTreeContextMenu({
+        markOpenDocumentRemoved: vi.fn(),
+        requestUnsavedAction,
+        retargetOpenDocument: createRetargetOpenDocumentMock(),
+        workspace: createWorkspaceMock({ createFile, openFile }),
+      }),
+    );
+    const create = result.current
+      .getContextMenuNodes({
+        kind: 'workspaceRoot',
+        name: 'Notes',
+        path: 'E:/notes',
+      })
+      .find((node) => node.id === 'file-tree-new-file');
+
+    act(() => invokeFileTreePayload(result.current.payloadHandlers, create));
+    await act(async () => {
+      await result.current.mutationDialog.confirm('created.md');
+    });
+
+    expect(requestUnsavedAction).toHaveBeenCalledTimes(1);
+    expect(createFile).not.toHaveBeenCalled();
+    expect(openFile).not.toHaveBeenCalled();
+    expect(useAppStore.getState()).toMatchObject({
+      currentFile: { path: 'E:/notes/draft.md' },
+      dirty: true,
+    });
   });
 });
 

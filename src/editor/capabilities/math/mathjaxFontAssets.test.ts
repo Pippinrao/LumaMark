@@ -1,6 +1,6 @@
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   bundledNewcmFontUrls,
   preloadBundledNewcmFonts,
@@ -9,6 +9,10 @@ import {
 } from './mathjaxFontAssets';
 
 describe('bundled MathJax NewCM fonts', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('emits every NewCM WOFF2 as a same-origin Vite asset URL', async () => {
     const packageDirectory = path.dirname(
       require.resolve('@mathjax/mathjax-newcm-font/package.json'),
@@ -66,5 +70,57 @@ describe('bundled MathJax NewCM fonts', () => {
         'src: url("/node_modules/.pnpm/pkg/chtml/woff2/mjx-ncm-n.woff2?no-inline")',
       ),
     ).toMatch(/^src: url\("blob:/u);
+  });
+
+  it('rewrites hashed Vite NewCM font URLs to the bundled same-origin asset', () => {
+    expect(
+      rewriteNewcmFontUrls('src: url("/assets/mjx-ncm-n-YAh-YJlE.woff2")'),
+    ).toBe(`src: url("${bundledNewcmFontUrls['mjx-ncm-n.woff2']}")`);
+  });
+
+  it('rewrites hashed preloaded font URLs to blob URLs after every font succeeds', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        arrayBuffer: async () => new ArrayBuffer(8),
+        ok: true,
+      })),
+    );
+
+    await preloadBundledNewcmFonts();
+
+    expect(
+      applyPreloadedNewcmFontUrls('src: url("/assets/mjx-ncm-n-YAh-YJlE.woff2")'),
+    ).toMatch(/^src: url\("blob:/u);
+  });
+
+  it('keeps original same-origin font URLs when any preload fetch fails', async () => {
+    vi.resetModules();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('mjx-ncm-n')) {
+          return {
+            arrayBuffer: async () => new ArrayBuffer(0),
+            ok: false,
+          };
+        }
+        return {
+          arrayBuffer: async () => new ArrayBuffer(8),
+          ok: true,
+        };
+      }),
+    );
+    const assets = await import('./mathjaxFontAssets');
+    const hashed = 'src: url("/assets/mjx-ncm-n-YAh-YJlE.woff2")';
+
+    await expect(assets.preloadBundledNewcmFonts()).rejects.toThrow(
+      /Failed to preload NewCM font/u,
+    );
+    expect(assets.applyPreloadedNewcmFontUrls(hashed)).toBe(hashed);
+    expect(assets.applyPreloadedNewcmFontUrls(
+      'src: url("/node_modules/.pnpm/pkg/chtml/woff2/mjx-ncm-n.woff2")',
+    )).toBe('src: url("/node_modules/.pnpm/pkg/chtml/woff2/mjx-ncm-n.woff2")');
   });
 });

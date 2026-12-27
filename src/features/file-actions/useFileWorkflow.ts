@@ -1564,6 +1564,10 @@ export function useFileWorkflow({
     let releaseTransitionLock: (() => boolean) | null = null;
 
     try {
+      await waitForEditor();
+      if (!ownsRequest()) {
+        return false;
+      }
       const editor = editorRef.current;
       if (!editor) {
         status.setStatusKey('status.ready');
@@ -1747,6 +1751,7 @@ export function useFileWorkflow({
     status,
     waitForClaimSession,
     waitForCurrentWorkflow,
+    waitForEditor,
     workflowMountId,
   ]);
 

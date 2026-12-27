@@ -240,7 +240,19 @@ async function runAcceptance() {
     context.pages()[0] ??
     (await context.waitForEvent('page', { timeout: 5_000 }));
 
-  const diagnostics = { console: [], pageErrors: [], requestFailures: [], requests: [] };
+  const diagnostics = {
+    console: [],
+    cspFontViolations: [],
+    pageErrors: [],
+    requestFailures: [],
+    requests: [],
+  };
+  page.on('console', (message) => {
+    const text = message.text();
+    if (/font-src|Content Security Policy|CSP/iu.test(text) && /font|woff|blob:/iu.test(text)) {
+      diagnostics.cspFontViolations.push(text);
+    }
+  });
   page.on('console', (message) => {
     if (message.type() === 'error' || message.type() === 'warning') {
       diagnostics.console.push(`[${message.type()}] ${message.text()}`);
@@ -459,6 +471,25 @@ async function assertOfflineMathAssets(observedRequests) {
   if (assets.workerUrls.some((url) => url.startsWith('blob:'))) {
     throw new Error('MathJax worker was started through a blob URL.');
   }
+
+  const loadedFonts = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return [...document.fonts].map((font) => ({
+      family: font.family,
+      status: font.status,
+    }));
+  });
+  const loadedNewcmFonts = loadedFonts.filter(
+    (font) =>
+      font.status === 'loaded' &&
+      /(?:MJX|NCM|NewCM)/iu.test(font.family),
+  );
+  if (loadedNewcmFonts.length === 0) {
+    throw new Error(
+      `MathJax NewCM fonts were not loaded: ${JSON.stringify(loadedFonts)}`,
+    );
+  }
+  assets.loadedNewcmFonts = loadedNewcmFonts;
 
   const allRequests = [...new Set([...assets.resources, ...observedRequests])];
   const remoteRequests = allRequests.filter((url) =>
@@ -996,6 +1027,7 @@ function assertCleanDiagnostics(diagnostics) {
   ];
   if (
     diagnostics.console.length > 0 ||
+    diagnostics.cspFontViolations.length > 0 ||
     diagnostics.pageErrors.length > 0 ||
     diagnostics.requestFailures.length > 0 ||
     evidence.offline.remoteRequests.length > 0

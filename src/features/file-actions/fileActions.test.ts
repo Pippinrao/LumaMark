@@ -302,6 +302,39 @@ describe('file actions', () => {
     });
   });
 
+  it('clears a package read-only session when creating a new document', () => {
+    const editor = {
+      focus: vi.fn(),
+      getDocumentText: vi.fn(),
+      loadDocument: vi.fn(),
+      markDocumentSaved: vi.fn(),
+      setDocumentContext: vi.fn(),
+    };
+    const setPackageSession = vi.fn();
+    const state = {
+      ...createState({
+        currentFile: { name: 'entry.md', path: 'E:/packages/notes.zip' },
+        readOnlyDocument: true,
+      }),
+      setPackageSession,
+    };
+    const actions = createFileActions({
+      commands: {
+        readText: vi.fn(),
+        showOpenDialog: vi.fn(),
+        showSaveDialog: vi.fn(),
+        writeText: vi.fn(),
+      },
+      editor: withExactSnapshotMethods(editor),
+      recentFiles: { addRecentFile: vi.fn() },
+      state,
+    });
+
+    actions.createNewDocument();
+
+    expect(setPackageSession).toHaveBeenCalledWith(null);
+  });
+
   it('loads a restored snapshot as a new unsaved document without a source path', () => {
     const editor = {
       focus: vi.fn(),

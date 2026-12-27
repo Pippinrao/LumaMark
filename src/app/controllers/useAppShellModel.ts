@@ -13,17 +13,14 @@ import { useEditorContextMenu } from './useEditorContextMenu';
 import { useFileTreeContextMenu } from './useFileTreeContextMenu';
 import { useFocusMode } from './useFocusMode';
 import { useMenuDialogFocus } from './useMenuDialogFocus';
-import { useNewDocumentConfirmation } from './useNewDocumentConfirmation';
 import { useReadingAppearanceModel } from './useReadingAppearanceModel';
 import { useSettingsModel } from './useSettingsModel';
 import { useAppWindowControls } from './useAppWindowControls';
-import { useStartupExperience } from './useStartupExperience';
-import { useDesktopOpenRequests } from './useDesktopOpenRequests';
+import { useAppShellStartup } from './useAppShellStartup';
 import { useUpdateModel } from './useUpdateModel';
 import { useAppShellCommandHandlers } from './useAppShellCommandHandlers';
 import { useAppEditorNavigation } from './useAppEditorNavigation';
 import { useDocumentCloseController } from '../../features/file-actions/useDocumentCloseController';
-import { useStartupStore } from '../../features/startup/startupStore';
 import { useAppStore } from '../stores/appStore';
 
 export function useAppShellModel() {
@@ -88,37 +85,12 @@ export function useAppShellModel() {
     openDocumentPath: document.fileWorkflow.openPath,
     status: document.status,
   });
-  const desktopOpenRequests = useDesktopOpenRequests({
-    dirty: document.dirty,
-    editorReady: editor.editorReady,
-    onOpened: (path) => {
-      useStartupStore.getState().setLastSession({ kind: 'file', path });
-      useStartupStore.getState().setStartScreenOpen(false);
-    },
-    openPath: document.fileWorkflow.openPath,
-    openPathAfterDiscard: document.fileWorkflow.openPathAfterDiscard,
-    recoveryChecked: document.recoveryDraft.recoveryChecked,
-    recoveryPending: Boolean(document.recoveryDraft.pendingRecoveryDraft),
-  });
-  const startup = useStartupExperience({
-    currentFilePath: document.currentFile?.path ?? null, currentPackagePath: document.packageSession?.zipPath ?? null,
-    dirty: document.dirty,
-    desktopOpenRequests,
-    editorReady: editor.editorReady,
-    fileWorkflow: document.fileWorkflow,
-    recoveryDraft: document.recoveryDraft,
-    workspace,
-  });
-  const newDocumentConfirmation = useNewDocumentConfirmation({
-    createNewDocument: document.fileWorkflow.createNewDocument,
-    dirty: document.dirty,
-    focusEditor: editor.focusEditor,
-    openFile: startup.openFile,
-    openFileAfterDiscard: startup.openFileAfterDiscard,
-    openRecentFile: startup.openRecentFile,
-    openRecentFileAfterDiscard: startup.openRecentFileAfterDiscard,
-    startupVisible: startup.visible,
-  });
+  const { desktopOpenRequests, newDocumentConfirmation, startup } =
+    useAppShellStartup({
+      document,
+      editor,
+      workspace,
+    });
   const shortcuts = useMemo(
     () => createCommandShortcutLabels(globalThis.navigator.userAgent),
     [],
@@ -141,7 +113,8 @@ export function useAppShellModel() {
     openAbout,
     openCommandPalette,
     openFile: newDocumentConfirmation.requestOpenFile,
-    openSettings, packageView: document.packageSession !== null,
+    openSettings,
+    packageView: document.packageSession !== null,
     readingAppearance,
     settings,
     startup,
@@ -156,6 +129,9 @@ export function useAppShellModel() {
     shortcuts,
   });
   const fileTreeContextMenu = useFileTreeContextMenu({
+    focusEditor: editor.focusEditor,
+    openCreatedFile: document.fileWorkflow.openPathAfterDiscard,
+    requestUnsavedAction: newDocumentConfirmation.requestAction,
     markOpenDocumentRemoved: document.fileWorkflow.markOpenDocumentRemoved,
     retargetOpenDocument: document.fileWorkflow.retargetOpenDocument,
     workspace,

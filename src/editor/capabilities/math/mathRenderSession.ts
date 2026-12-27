@@ -172,10 +172,10 @@ export class MathRenderSession {
     const worker = this.createWorker();
     worker.onmessage = (event) => this.handleWorkerMessage(event.data);
     worker.onerror = (event) => {
-      this.handleWorkerFailure(event.message || 'Math rendering worker failed.');
+      this.handleWorkerFailure(event.message || 'math.workerFailed');
     };
     worker.onmessageerror = () => {
-      this.handleWorkerFailure('Math rendering worker returned an invalid message.');
+      this.handleWorkerFailure('math.workerInvalidMessage');
     };
     this.worker = worker;
     return worker;
@@ -197,13 +197,13 @@ export class MathRenderSession {
       this.ensureWorker().postMessage({ request, type: 'render' });
     } catch (error) {
       this.handleWorkerFailure(
-        error instanceof Error ? error.message : 'Math rendering worker failed.',
+        error instanceof Error ? error.message : 'math.workerFailed',
       );
       return;
     }
     this.watchdogTimer = setTimeout(() => {
       if (this.state.generation === generation && this.state.status === 'pending') {
-        this.handleWorkerFailure('Math rendering timed out.');
+        this.handleWorkerFailure('math.renderTimeout');
       }
     }, this.watchdogMs);
   }

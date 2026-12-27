@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { NEW_DOCUMENT_BUTTON_NAME } from './support/openBlankDocument';
 
 const startupStorageKey = 'lumamark.startup.v1';
 
@@ -89,4 +90,42 @@ test('gives an unsaved recovery draft priority over last-session restore', async
   await expect.poll(() => page.evaluate(() => (
     window as Window & { __LUMAMARK_OPEN_COUNT__?: number }
   ).__LUMAMARK_OPEN_COUNT__)).toBe(0);
+});
+
+test('types and pastes after start-screen new document without an extra editor click', async ({
+  context,
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: NEW_DOCUMENT_BUTTON_NAME }).click();
+
+  const editor = page.locator('.cm-content');
+  await expect(page.locator('.lm-start-screen-layer')).toHaveCount(0);
+  await expect(editor).toBeFocused();
+  await page.keyboard.type('start-new-document');
+  await expect(editor).toContainText('start-new-document');
+
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.evaluate(async () => navigator.clipboard.writeText(' pasted'));
+  await page.keyboard.press('Control+V');
+  await expect(editor).toContainText('start-new-document pasted');
+});
+
+test('types and pastes after Ctrl+N without an extra editor click', async ({
+  context,
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.locator('.lm-start-screen-layer')).toBeVisible();
+  await page.keyboard.press('Control+N');
+
+  const editor = page.locator('.cm-content');
+  await expect(editor).toBeFocused();
+  await page.keyboard.type('ctrl-n-document');
+  await expect(editor).toContainText('ctrl-n-document');
+
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.evaluate(async () => navigator.clipboard.writeText(' pasted'));
+  await page.keyboard.press('Control+V');
+  await expect(editor).toContainText('ctrl-n-document pasted');
 });

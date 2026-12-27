@@ -1,7 +1,13 @@
+import { forceParsing, syntaxTree } from '@codemirror/language';
 import { Compartment, EditorSelection, EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { markdownLanguage } from '../../markdown/markdownLanguage';
+import {
+  editorDocumentContextCompartment,
+  editorDocumentContextExtension,
+} from '../../core/editorDisplayMode';
+import { i18n } from '../../../shared/i18n';
 import { BlockWidgetGeometryCache } from '../blockWidgetGeometry';
 import * as mathInventory from './mathInventory';
 import {
@@ -15,9 +21,10 @@ import {
 import {
   indexMathRenderResults,
   mathPreviewExtension,
+  mathRenderSnapshotField,
   shouldRebuildMathDecorations,
 } from './mathPreviewExtension';
-import type { MathWorkerLike } from './mathRenderSession';
+import { MathRenderSession, type MathWorkerLike } from './mathRenderSession';
 import type {
   MathDocumentRenderResult,
   MathDocumentWorkerRequest,
@@ -63,12 +70,16 @@ function result(
 
 function createView({
   doc,
+  documentId = 'test-document',
   mode = 'livePreview',
   selection = doc.length,
+  watchdogMs,
 }: {
   doc: string;
+  documentId?: string;
   mode?: 'livePreview' | 'reading';
   selection?: number;
+  watchdogMs?: number;
 }) {
   const parent = document.createElement('div');
   document.body.appendChild(parent);
@@ -79,11 +90,15 @@ function createView({
       doc,
       extensions: [
         markdownLanguage(),
+        editorDocumentContextCompartment.of(
+          editorDocumentContextExtension({ documentId, path: null }),
+        ),
         mathPreviewExtension({
           createWorker: () => worker,
           debounceMs: 0,
-          documentId: 'test-document',
+          documentId,
           mode,
+          watchdogMs,
         }),
       ],
       selection: EditorSelection.cursor(selection),
@@ -105,6 +120,7 @@ async function flushRender(worker: FakeWorker): Promise<MathDocumentWorkerReques
 describe('mathPreviewExtension', () => {
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
     document.body.replaceChildren();
     document.head.querySelectorAll('[data-lm-math-style]').forEach((node) => node.remove());
   });
@@ -719,6 +735,226 @@ describe('mathPreviewExtension', () => {
     placeholder?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(view.state.selection.main.head).toBeGreaterThan(0);
     expect(view.state.selection.main.head).toBeLessThan(view.state.doc.length);
+
+    view.destroy();
+  });
+
+  it('retriggers math render when a tree-only syntaxTree update reveals formulas', async () => {
+    vi.useFakeTimers();
+    const parent = document.createElement('div');
+    document.body.appendChild(parent);
+    const worker = new FakeWorker();
+    const markdownCompartment = new Compartment();
+    const doc = 'legacy $ x $9 tail';
+    const view = new EditorView({
+      parent,
+      state: EditorState.create({
+        doc,
+        extensions: [
+          markdownCompartment.of(
+            markdownLanguage({ math: { inlineMode: 'pandoc' } }),
+          ),
+          mathPreviewExtension({
+            createWorker: () => worker,
+            debounceMs: 0,
+            documentId: 'tree-document',
+            mode: 'livePreview',
+          }),
+        ],
+        selection: EditorSelection.cursor(doc.length),
+      }),
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(worker.messages).toHaveLength(0);
+
+    const treeBefore = syntaxTree(view.state);
+    view.dispatch({
+      effects: markdownCompartment.reconfigure(
+        markdownLanguage({ math: { inlineMode: 'legacy' } }),
+      ),
+    });
+    expect(syntaxTree(view.state)).not.toBe(treeBefore);
+    expect(view.state.doc.toString()).toBe(doc);
+
+    const request = await flushRender(worker);
+    expect(request.request.formulas).toEqual([
+      expect.objectContaining({ display: false, source: ' x ' }),
+    ]);
+    worker.respond(result(request, [
+      {
+        chtml: '<mjx-container><mjx-math> x </mjx-math></mjx-container>',
+        id: 'math:inline:0',
+        labels: [],
+      },
+    ]));
+    await vi.runAllTicks();
+    expect(parent.querySelector('[role="math"]')).not.toBeNull();
+    expect(parent.textContent).not.toContain('$ x $');
+
+    view.destroy();
+  });
+
+  it('does not re-request math render when typing leaves the formula inventory unchanged', async () => {
+    vi.useFakeTimers();
+    const requestRender = vi.spyOn(MathRenderSession.prototype, 'request');
+    const { view, worker } = createView({ doc: '$x$ tail' });
+    const request = await flushRender(worker);
+    worker.respond(result(request, [
+      {
+        chtml: '<mjx-container><mjx-math>x</mjx-math></mjx-container>',
+        id: 'math:inline:0',
+        labels: [],
+      },
+    ]));
+    await vi.runAllTicks();
+    expect(requestRender).toHaveBeenCalledTimes(1);
+
+    view.dispatch({
+      changes: { from: view.state.doc.length, insert: ' more' },
+      selection: EditorSelection.cursor(view.state.doc.length + 5),
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(requestRender).toHaveBeenCalledTimes(1);
+    expect(worker.messages).toHaveLength(1);
+
+    requestRender.mockRestore();
+    view.destroy();
+  });
+
+  it('renders a trailing formula after a late parse without editing the document', async () => {
+    vi.useFakeTimers();
+    const filler = Array.from({ length: 12_000 }, (_, index) => `line ${index}`).join(
+      '\n',
+    );
+    const doc = `${filler}\n\n$E=mc^2$\n`;
+    const { parent, view, worker } = createView({
+      doc,
+      selection: 0,
+    });
+    forceParsing(view, view.state.doc.length, 1_000);
+    await vi.advanceTimersByTimeAsync(0);
+
+    const requestedSources = worker.messages.flatMap((message) =>
+      message.request.formulas.map((formula) => formula.source),
+    );
+    expect(requestedSources).toContain('E=mc^2');
+
+    const request = worker.messages.at(-1);
+    if (!request) {
+      throw new Error('Expected a late math render request.');
+    }
+    worker.respond(result(request, [
+      {
+        chtml: '<mjx-container><mjx-math>E=mc^2</mjx-math></mjx-container>',
+        id: request.request.formulas.find((formula) => formula.source === 'E=mc^2')
+          ?.id ?? 'math:inline:0',
+        labels: [],
+      },
+    ]));
+    await vi.runAllTicks();
+    parent.style.height = '320px';
+    view.dispatch({
+      effects: EditorView.scrollIntoView(doc.indexOf('$E=mc^2$'), { y: 'center' }),
+    });
+    await vi.runAllTicks();
+    expect(view.state.field(mathRenderSnapshotField).result?.formulas).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          chtml: '<mjx-container><mjx-math>E=mc^2</mjx-math></mjx-container>',
+        }),
+      ]),
+    );
+    expect(parent.querySelector('[role="math"]')).not.toBeNull();
+    expect(view.state.doc.toString()).toBe(doc);
+
+    view.destroy();
+  });
+
+  it('clears the cached stylesheet when the document identity changes', async () => {
+    vi.useFakeTimers();
+    const { view, worker } = createView({
+      doc: '$x$ tail',
+      documentId: 'document-a',
+    });
+    const request = await flushRender(worker);
+    worker.respond({
+      ...result(request, [
+        {
+          chtml: '<mjx-container><mjx-math>x</mjx-math></mjx-container>',
+          id: 'math:inline:0',
+          labels: [],
+        },
+      ]),
+      stylesheet: '.document-a { color: currentColor; }',
+    });
+    await vi.runAllTicks();
+
+    const style = document.head.querySelector<HTMLStyleElement>(
+      '[data-lm-math-style="document-a"]',
+    );
+    expect(style?.textContent).toBe('.document-a { color: currentColor; }');
+
+    view.dispatch({
+      effects: editorDocumentContextCompartment.reconfigure(
+        editorDocumentContextExtension({
+          documentId: 'document-b',
+          path: null,
+        }),
+      ),
+    });
+
+    const switched = document.head.querySelector<HTMLStyleElement>(
+      '[data-lm-math-style="document-b"]',
+    );
+    expect(switched?.textContent).toBe('');
+
+    view.destroy();
+  });
+
+  it('clears the render session after the last formula is deleted', async () => {
+    vi.useFakeTimers();
+    const { view, worker } = createView({ doc: '$x$ tail' });
+    const request = await flushRender(worker);
+    worker.respond(result(request, [
+      {
+        chtml: '<mjx-container><mjx-math>x</mjx-math></mjx-container>',
+        id: 'math:inline:0',
+        labels: [],
+      },
+    ]));
+    await vi.runAllTicks();
+    expect(view.state.field(mathRenderSnapshotField).status).toBe('success');
+
+    view.dispatch({
+      changes: { from: 0, to: view.state.doc.length, insert: 'plain text' },
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.runAllTicks();
+
+    expect(view.state.field(mathRenderSnapshotField)).toEqual(
+      expect.objectContaining({
+        result: null,
+        status: 'idle',
+      }),
+    );
+    expect(
+      view.state.field(mathRenderSnapshotField).lastSuccessfulFormulas.size,
+    ).toBe(0);
+
+    view.destroy();
+  });
+
+  it('shows a localized timeout error when math rendering exceeds the watchdog', async () => {
+    vi.useFakeTimers();
+    const { parent, view } = createView({
+      doc: '$x$ tail',
+      watchdogMs: 50,
+    });
+    await vi.advanceTimersByTimeAsync(50);
+    await vi.runAllTicks();
+
+    expect(parent.textContent).toContain(i18n.t('math.renderTimeout'));
+    expect(parent.textContent).not.toContain('Math rendering timed out.');
 
     view.destroy();
   });

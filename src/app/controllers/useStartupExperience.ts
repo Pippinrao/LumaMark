@@ -13,6 +13,7 @@ type UseStartupExperienceOptions = {
   };
   dirty: boolean;
   editorReady: boolean;
+  focusEditor?: () => void;
   fileWorkflow: Pick<
     FileWorkflow,
     'createNewDocument' | 'openFromDialog' | 'openFromDialogAfterDiscard' | 'openPath' | 'openPathAfterDiscard'
@@ -30,6 +31,7 @@ export function useStartupExperience({
   },
   dirty,
   editorReady,
+  focusEditor,
   fileWorkflow,
   recoveryDraft,
   workspace,
@@ -39,6 +41,7 @@ export function useStartupExperience({
   const recentWorkspaces = useStartupStore((state) => state.recentWorkspaces);
   const startupBehavior = useStartupStore((state) => state.startupBehavior);
   const visible = useStartupStore((state) => state.startScreenOpen);
+  const startScreenWasVisibleRef = useRef(visible);
   const addRecentWorkspace = useStartupStore((state) => state.addRecentWorkspace);
   const setLastSession = useStartupStore((state) => state.setLastSession);
   const setVisible = useStartupStore((state) => state.setStartScreenOpen);
@@ -190,6 +193,30 @@ export function useStartupExperience({
     setVisible,
     workspace,
   ]);
+
+  useEffect(() => {
+    if (visible) {
+      startScreenWasVisibleRef.current = true;
+      return;
+    }
+
+    if (
+      !startScreenWasVisibleRef.current ||
+      !editorReady ||
+      !focusEditor
+    ) {
+      return;
+    }
+
+    startScreenWasVisibleRef.current = false;
+    const frame = globalThis.requestAnimationFrame(() => {
+      focusEditor();
+    });
+
+    return () => {
+      globalThis.cancelAnimationFrame(frame);
+    };
+  }, [editorReady, focusEditor, visible]);
 
   useEffect(() => {
     if (!editorReady || visible) {

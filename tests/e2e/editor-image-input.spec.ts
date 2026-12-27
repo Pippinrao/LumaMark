@@ -143,6 +143,38 @@ test('pastes an image into a saved document and persists a local asset reference
   await expect(editor).toContainText('![paste.jpg](note.assets/image-001.jpg)');
 });
 
+test('does not swallow Ctrl+V image paste and still pastes clipboard text', async ({
+  context,
+  page,
+}) => {
+  const editor = page.locator('.cm-content');
+  await editor.click();
+
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.evaluate(async () => {
+    const bytes = Uint8Array.from(
+      atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='),
+      (char) => char.charCodeAt(0),
+    );
+    await navigator.clipboard.write([
+      new ClipboardItem({
+        'image/png': new Blob([bytes], { type: 'image/png' }),
+      }),
+    ]);
+  });
+  await page.keyboard.press('Control+V');
+
+  await switchEditorMode(page, 'source');
+  await expect(editor).toContainText('note.assets/image-001.png');
+
+  await editor.click();
+  await page.keyboard.press('Control+A');
+  await page.keyboard.press('Backspace');
+  await page.evaluate(async () => navigator.clipboard.writeText('plain-text-paste'));
+  await page.keyboard.press('Control+V');
+  await expect(editor).toContainText('plain-text-paste');
+});
+
 test('renders a remote image from the local cache without rewriting its markdown URL', async ({ page }) => {
   const remoteUrl = 'https://upload.wikimedia.org/wikipedia/commons/3/3f/Fronalpstock_big.jpg';
   await page.evaluate(({ documentPath, remoteUrl }) => {

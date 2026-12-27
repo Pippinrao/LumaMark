@@ -10,6 +10,7 @@ import {
   type DecorationSet,
   EditorView,
   ViewPlugin,
+  type ViewUpdate,
 } from '@codemirror/view';
 import { BlockWidgetGeometryCache } from '../blockWidgetGeometry';
 import { createMathDocumentWorker } from './createMathDocumentWorker';
@@ -59,7 +60,7 @@ type MathCompositionRange = {
 const mathCompositionEffect =
   StateEffect.define<readonly MathCompositionRange[] | null>();
 
-const mathRenderSnapshotField = StateField.define<MathRenderSessionSnapshot>({
+export const mathRenderSnapshotField = StateField.define<MathRenderSessionSnapshot>({
   create: () => ({
     documentId: null,
     error: null,
@@ -204,18 +205,22 @@ function mathRenderPlugin(options: MathPreviewExtensionOptions): Extension {
         this.requestRender(this.inventory);
       }
 
-      update(update: { docChanged: boolean; transactions: readonly { effects: readonly StateEffect<unknown>[] }[] }): void {
+      update(update: ViewUpdate): void {
         const preferencesChanged = update.transactions.some((transaction) =>
           transaction.effects.some((effect) => effect.is(setEditorMathPreferencesEffect)),
         );
+        const treeChanged =
+          syntaxTree(update.startState) !== syntaxTree(update.state);
         const documentId = mathDocumentId(this.view.state, options.documentId);
         if (this.styleElement.dataset.lmMathStyle !== documentId) {
+          this.lastSuccessfulStylesheet = '';
+          this.styleElement.textContent = '';
           this.styleElement.dataset.lmMathStyle = documentId;
           this.inventory = this.view.state.field(mathInventoryField);
           this.requestRender(this.inventory);
           return;
         }
-        if (update.docChanged) {
+        if (update.docChanged || treeChanged) {
           const nextInventory = this.view.state.field(mathInventoryField);
           if (
             preferencesChanged ||
@@ -262,9 +267,6 @@ function mathRenderPlugin(options: MathPreviewExtensionOptions): Extension {
             id,
             source,
           }));
-        if (formulas.length === 0) {
-          return;
-        }
         this.session.request({
           documentId: mathDocumentId(this.view.state, options.documentId),
           formulas,
@@ -317,11 +319,14 @@ function mathDecorationsField(
         effect.is(mathCompositionEffect),
       );
       const selectionChanged = transaction.selection !== undefined;
+      const treeChanged =
+        syntaxTree(transaction.startState) !== syntaxTree(transaction.state);
       if (
         !transaction.docChanged &&
         !selectionChanged &&
         !renderChanged &&
-        !compositionChanged
+        !compositionChanged &&
+        !treeChanged
       ) {
         return decorations;
       }
@@ -333,7 +338,7 @@ function mathDecorationsField(
         activeFormulaKey(transaction.startState, mode, previousInventory) !==
         activeFormulaKey(transaction.state, mode, currentInventory);
       const formulaSequenceChanged =
-        transaction.docChanged &&
+        (transaction.docChanged || treeChanged) &&
         !sameFormulaSequence(previousInventory, currentInventory);
 
       if (

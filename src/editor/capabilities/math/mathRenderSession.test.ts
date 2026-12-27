@@ -416,7 +416,7 @@ describe('MathRenderSession', () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(session.snapshot).toEqual(
       expect.objectContaining({
-        error: 'Math rendering timed out.',
+        error: 'math.renderTimeout',
         status: 'error',
       }),
     );
